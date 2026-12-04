@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><title>yt relay</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
+<script>
+/* 검수 플레이어 유튜브 중계 페이지: 부모 창(검수 플레이어)이 postMessage로 재생·정지·이동·배속을 시키고, 여기서 현재 시간을 0.2초마다 돌려준다. */
+const q=new URLSearchParams(location.search),id=q.get('id');let P=null,ready=false;
+const send=o=>parent.postMessage(Object.assign({wfyt:1},o),'*');
+function onYouTubeIframeAPIReady(){
+  P=new YT.Player('p',{width:'100%',height:'100%',videoId:id,
+    playerVars:{controls:0,disablekb:1,rel:0,iv_load_policy:3,playsinline:1,fs:0,modestbranding:1,cc_load_policy:0},
+    events:{
+      onReady:()=>{ready=true;try{P.unloadModule('captions');P.unloadModule('cc')}catch(x){}const d=P.getVideoData()||{};send({ev:'ready',dur:P.getDuration(),title:d.title||'',rates:P.getAvailablePlaybackRates()});tick()},
+      onStateChange:e=>send({ev:'state',s:e.data,t:P.getCurrentTime(),r:P.getPlaybackRate(),dur:P.getDuration()}),
+      onError:e=>send({ev:'error',code:e.data})
+    }});
+}
+function tick(){try{send({ev:'t',s:P.getPlayerState(),t:P.getCurrentTime(),r:P.getPlaybackRate(),dur:P.getDuration()})}catch(x){}setTimeout(tick,200)}
+addEventListener('message',e=>{const m=e.data;if(!m||!m.wfcmd||!ready)return;
+  if(m.c==='play')P.playVideo();
+  else if(m.c==='pause')P.pauseVideo();
+  else if(m.c==='seek'){P.seekTo(m.t,true);send({ev:'seeked',t:m.t})}
+  else if(m.c==='rate')P.setPlaybackRate(m.r);
+});
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body></html>
