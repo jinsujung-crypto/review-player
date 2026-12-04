@@ -9,15 +9,21 @@ function onYouTubeIframeAPIReady(){
     playerVars:{controls:0,disablekb:1,rel:0,iv_load_policy:3,playsinline:1,fs:0,modestbranding:1,cc_load_policy:0},
     events:{
       onReady:()=>{ready=true;try{P.unloadModule('captions');P.unloadModule('cc')}catch(x){}const d=P.getVideoData()||{};send({ev:'ready',dur:P.getDuration(),title:d.title||'',rates:P.getAvailablePlaybackRates()});tick()},
-      onStateChange:e=>send({ev:'state',s:e.data,t:P.getCurrentTime(),r:P.getPlaybackRate(),dur:P.getDuration()}),
+      onStateChange:e=>{if(!ad)send({ev:'state',s:e.data,t:P.getCurrentTime(),r:P.getPlaybackRate(),dur:P.getDuration()})},
       onError:e=>send({ev:'error',code:e.data})
     }});
 }
-function tick(){try{send({ev:'t',s:P.getPlayerState(),t:P.getCurrentTime(),r:P.getPlaybackRate(),dur:P.getDuration()})}catch(x){}setTimeout(tick,200)}
+/* 광고 감지: 플레이어 상태가 '재생 중(1)'이 아닌데 시간이 계속 흐르면 광고가 나오는 중. 광고 동안엔 ad:true를 보내 부모가 시간을 무시하게 하고,
+   광고가 끝나면 광고 전 본영상 위치(mainT)로 되돌린다(시작 위치 t= 가 광고에 묻히지 않게). */
+let lastT=null,runs=0,ad=false,mainT=0;
+function tick(){try{const s=P.getPlayerState(),t=P.getCurrentTime(),d=lastT==null?0:t-lastT;lastT=t;
+  if(s===1){if(ad){ad=false;if(Math.abs(t-mainT)>2)P.seekTo(mainT,true)}runs=0;mainT=t}
+  else{runs=(d>0.05&&d<1.5)?runs+1:0;if(runs>=2)ad=true;if(!ad&&s!==-1)mainT=t}
+  send({ev:'t',s,t:(ad||s===-1)?mainT:t,r:P.getPlaybackRate(),dur:P.getDuration(),ad})}catch(x){}setTimeout(tick,200)}
 addEventListener('message',e=>{const m=e.data;if(!m||!m.wfcmd||!ready)return;
   if(m.c==='play')P.playVideo();
   else if(m.c==='pause')P.pauseVideo();
-  else if(m.c==='seek'){P.seekTo(m.t,true);send({ev:'seeked',t:m.t})}
+  else if(m.c==='seek'){mainT=m.t;if(!ad)P.seekTo(m.t,true);send({ev:'seeked',t:m.t})}
   else if(m.c==='rate')P.setPlaybackRate(m.r);
 });
 </script>
