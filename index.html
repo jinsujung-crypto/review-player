@@ -207,6 +207,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <button data-x="ai"><b>AI에게 주기 (JSON 복사)</b><small>Claude에 붙여 넣기 — 시간·좌표 포함</small></button>
     </div>
   </div>
+  <button class="btn" id="bKeyTop" title="단축키 보기·바꾸기">단축키</button>
   <button class="btn sq" id="bHelp">?</button>
   <input type="file" id="fV" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
   <input type="file" id="fP" accept=".html,.htm,.json,application/json,text/html" hidden>
@@ -224,7 +225,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <span id="time">00:00.00 / 00:00</span>
       <span id="rate">▮▮ 1×</span>
       <span id="vol" title="음량 — M 음소거 · ↑↓ 10%씩"><button id="vbtn" aria-label="음소거"></button><input type="range" id="vsl" min="0" max="100" step="1" aria-label="음량"><span id="vpct"></span></span>
-      <span id="keys">화면 클릭/끌기 또는 <kbd data-k="note"></kbd> 메모 | <kbd data-k="play"></kbd> 재생/정지 | <kbd data-k="faster"></kbd> 빠르게 <kbd data-k="slower"></kbd> 느리게 <kbd data-k="rate1"></kbd> 1× | <kbd data-k="r1"></kbd>–<kbd data-k="r4"></kbd> 배속 | <kbd>?</kbd> 전체 단축키</span>
+      <span id="keys">화면 클릭/끌기 또는 <kbd data-k="note"></kbd> 메모 | <kbd data-k="play"></kbd> 재생/정지 | <kbd data-k="faster"></kbd> 빠르게 <kbd data-k="slower"></kbd> 느리게 <kbd data-k="rate1"></kbd> 1× | <kbd data-k="r1"></kbd>–<kbd data-k="r4"></kbd> 배속 | <kbd data-k="volup"></kbd><kbd data-k="voldn"></kbd> 음량 | <kbd>?</kbd> 전체 단축키</span>
     </div>
   </section>
   <aside id="right">
@@ -842,8 +843,9 @@ function drawKmap(){const kb=$('#kb');kb.className='kb'+(arm?' wait':'');
 function assign(code){if(!arm)return;if(code in KFIX){toast(keyLabel(code)+' 키는 고정이라 못 씁니다');return}const other=actOf(code),old=keys[arm];if(other&&other!==arm){keys[other]=old;toast(keyLabel(code)+' ↔ '+keyLabel(old)+' 서로 바꿨습니다')}keys[arm]=code;arm=null;saveKeys();drawKmap()}
 $('#kb').addEventListener('click',e=>{const k=e.target.closest('.kc');if(!k||k.classList.contains('fix'))return;const c=k.dataset.c;if(arm)assign(c);else{const a=actOf(c);if(a){arm=a;drawKmap()}}});
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;arm=arm===b.dataset.a?null:b.dataset.a;drawKmap()});
-function openKmap(){closeHelp();arm=null;drawKmap();$('#kmap').classList.add('open')}
-function closeKmap(){arm=null;$('#kmap').classList.remove('open');openHelp()}
+let kmTop=false;$('#bKeyTop').onclick=e=>{e.currentTarget.blur();openKmap(true)};
+function openKmap(top){kmTop=top===true;closeHelp();arm=null;drawKmap();$('#kmap').classList.add('open')}
+function closeKmap(){arm=null;$('#kmap').classList.remove('open');if(!kmTop)openHelp();kmTop=false}
 function kmapKey(e){e.preventDefault();if(e.code==='Escape'){if(arm){arm=null;drawKmap()}else closeKmap();return}if(arm&&!e.metaKey&&!e.ctrlKey&&!e.altKey)assign(e.code)}
 $('#kDone').onclick=closeKmap;$('#kReset').onclick=()=>{ACTS.forEach(a=>keys[a[0]]=a[3]);arm=null;saveKeys();drawKmap();toast('기본값으로 되돌렸습니다')};
 $('#bKeys').onclick=openKmap;
