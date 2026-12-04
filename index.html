@@ -107,6 +107,28 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 .item .body{margin-top:3px;font-size:13px;white-space:pre-wrap;word-break:break-all}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:100}
 #toast.on{opacity:1}
+#pick{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:95}
+#pick.open{display:flex}
+#pick .card{background:#fff;border-radius:14px;padding:22px 24px 16px;width:480px;max-width:92vw;line-height:1.5}
+#pick h3{margin:0 0 14px;font-size:17px}
+#pick .pkf{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font:600 15px/1.3 inherit;cursor:pointer;text-align:left;color:inherit}
+#pick .pkf:hover{border-color:#6366f1;background:#eef2ff}
+#pick .sub{font-size:12px;color:var(--sub);margin:5px 2px 0}
+#pick .or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:14px 0}
+#pick .or:before,#pick .or:after{content:'';flex:1;height:1px;background:var(--line)}
+#pick label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+#pick .row{display:flex;gap:8px}
+#pick input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px}
+#pick input:focus{outline:2px solid #6366f1;border-color:transparent}
+#pick #pkGo{padding:0 18px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font:600 14px inherit;cursor:pointer}
+#pkMsg{color:#dc2626;font-size:12px;min-height:18px;margin-top:4px}
+#pick .foot{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+#pick .foot a{color:#4f46e5;cursor:pointer;text-decoration:underline}
+[data-theme=dark] #pick{background:rgba(0,0,0,.6)}
+[data-theme=dark] #pick .card{background:#1a1d24}
+[data-theme=dark] #pick .pkf{background:#0f1115;border-color:#3a404d}
+[data-theme=dark] #pick .pkf:hover{background:#1e1b4b}
+[data-theme=dark] #pick input{background:#0f1115;color:#e5e7eb;border-color:#3a404d}
 #help{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:90}
 #help.open{display:flex}
 #help .card{background:#fff;border-radius:12px;padding:20px 24px;width:520px;max-height:85vh;overflow:auto;line-height:1.7}
@@ -190,7 +212,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <div id="stage" class="empty">
       <video id="v" playsinline preload="auto"></video>
       <div id="ov"></div>
-      <div id="drop"><b>영상 파일을 여기에 끌어다 놓으세요</b><span>또는 클릭해서 고르기 · 위의 '영상 불러오기'</span><span>유튜브 링크는 복사한 뒤 여기서 ⌘V · Ctrl+V</span></div>
+      <div id="drop"><b>여기를 클릭해 영상 열기</b><span>PC 영상 파일 또는 유튜브 링크 · 파일을 끌어다 놓아도 됩니다</span><span>유튜브 링크를 복사해 두었다면 여기서 ⌘V(맥) · Ctrl+V(윈도우)</span></div>
       <div id="err"></div>
     </div>
     <div id="tl"><div id="track"></div><div id="ticks"></div><div id="fill"></div><div id="knob"></div><div id="tlprev"><canvas width="320" height="180"></canvas><div class="pt"></div><div class="pn"></div></div></div>
@@ -215,6 +237,16 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <li><div><b>다 보면 저장해서 PD에게 보내기</b> — 윈도우 <kbd>Ctrl</kbd>+<kbd>S</kbd> · 맥 <kbd>⌘S</kbd><small>처음 한 번 위치를 고르면 그다음부터는 같은 파일에 덮어씁니다. 그 .html 파일 하나만 보내면 됩니다.</small></div></li>
   </ol>
   <div class="go"><small>다시 보려면 오른쪽 위 <b>?</b> → '처음 안내 다시 보기'</small><button class="btn green" id="onbGo">시작하기</button></div>
+</div></div>
+<div id="pick"><div class="card">
+  <h3>검수할 영상 열기</h3>
+  <button class="pkf" id="pkFile">PC에 있는 영상 파일 고르기</button>
+  <div class="sub">mp4(H.264)를 권장합니다 · 파일을 화면에 끌어다 놓아도 됩니다</div>
+  <div class="or">또는</div>
+  <label for="pkUrl">유튜브 링크 <small style="font-weight:400;color:var(--sub)">(일부공개 영상도 됩니다)</small></label>
+  <div class="row"><input id="pkUrl" placeholder="https://youtu.be/… 링크를 붙여 넣으세요" autocomplete="off" spellcheck="false"><button id="pkGo">열기</button></div>
+  <div id="pkMsg"></div>
+  <div class="foot"><a id="pkProj">받은 검수 파일(.html) 열기</a><span>Esc 닫기</span></div>
 </div></div>
 <div id="help"><div class="card">
   <h3>단축키 <small style="font-weight:400;color:var(--sub)">맥 ⌘ = 윈도우 Ctrl · 맥 ⌥ = 윈도우 Alt · 맥 ⇧ = Shift</small></h3>
@@ -354,9 +386,19 @@ v.addEventListener('error',()=>{
   err.innerHTML='<b>이 영상은 크롬에서 재생이 안 됩니다.</b><br>ProRes·MJPEG 코덱이거나, 윈도우라면 HEVC일 수 있습니다. 프리미어에서 H.264 mp4로 뽑아 다시 열어 주세요.';
   err.style.display='block';
 });
-drop.addEventListener('click',()=>$('#fV').click());
-$('#bOpenV').onclick=()=>$('#fV').click();
-$('#bYT').onclick=()=>{const s=prompt('유튜브 링크를 붙여 넣으세요 (일부공개 링크도 됩니다)');if(s)openYouTube(s)};
+/* 영상 열기 창: PC 파일 고르기 + 유튜브 링크 입력을 한 창에서 (맥·윈도우 공통, prompt 창 안 씀) */
+function openPick(url){const p=$('#pick');p.classList.add('open');$('#pkMsg').textContent='';const i=$('#pkUrl');if(url!==undefined)i.value=url;setTimeout(()=>i.focus(),30)}
+function closePick(){$('#pick').classList.remove('open')}
+function pickGo(){const s=$('#pkUrl').value.trim();if(!s){$('#pkMsg').textContent='유튜브 링크를 붙여 넣어 주세요';return}if(!ytId(s)){$('#pkMsg').textContent='유튜브 링크를 알아볼 수 없습니다 — youtu.be/… 또는 youtube.com/watch?v=… 형식인지 확인해 주세요';return}closePick();$('#pkUrl').value='';openYouTube(s)}
+$('#pkFile').onclick=()=>{closePick();$('#fV').click()};
+$('#pkGo').onclick=pickGo;
+$('#pkUrl').addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();pickGo()}else if(e.key==='Escape'){e.preventDefault();closePick()}});
+$('#pkProj').onclick=()=>{closePick();$('#bOpenP').click()};
+$('#pick').addEventListener('click',e=>{if(e.target.id==='pick')closePick()});
+$('#pick').addEventListener('keydown',e=>{if(e.key==='Escape')closePick()});
+drop.addEventListener('click',()=>openPick());
+$('#bOpenV').onclick=()=>openPick();
+$('#bYT').onclick=()=>openPick();
 addEventListener('paste',e=>{const tag=(e.target.tagName||'');if(tag==='TEXTAREA'||tag==='INPUT')return;const s=e.clipboardData?e.clipboardData.getData('text'):'';if(/youtu/.test(s)&&ytId(s)){e.preventDefault();openYouTube(s)}});
 $('#fV').onchange=e=>{openVideo(e.target.files[0]);e.target.value=''};
 
@@ -434,7 +476,7 @@ function fillMissingThumbs(){notes.filter(n=>!n.thumb).forEach(makeThumb)}
 
 /* ---------- 메모 만들기 / 고치기 ---------- */
 function startNote({x=null,y=null,id=null,box=null,t0=null,rate=null,wasPlaying=null}={}){
-  if(!file){$('#fV').click();return}
+  if(!file){openPick();return}
   if(editing)closeEdit(true);
   const playing=wasPlaying!=null?wasPlaying:!v.paused;
   const back=playing?backFor(rate||v.playbackRate):0;
@@ -464,7 +506,7 @@ ov.addEventListener('mousedown',e=>{
   if(e.target.closest('.bub'))return;
   if(e.target.classList.contains('dot')){e.preventDefault();const id=e.target.dataset.id;if(id){e.stopPropagation();startNote({id})}return}
   e.preventDefault();
-  if(!file){$('#fV').click();return}
+  if(!file){openPick();return}
   if(editing)closeEdit(true);
   const r=ov.getBoundingClientRect();
   const cl=(a,b)=>Math.min(1,Math.max(0,a/b));
@@ -575,12 +617,12 @@ addEventListener('mouseup',()=>seeking=false);
 const tp=$('#tlprev'),tpc=tp.querySelector('canvas'),tpg=tpc.getContext('2d');let hWant=null,hBusy=false;
 function hvDraw(){const vw=hv.videoWidth,vh=hv.videoHeight;if(!vw)return;const H=Math.round(320*vh/vw);if(tpc.height!==H)tpc.height=H;tpg.drawImage(hv,0,0,320,H)}
 hv.addEventListener('seeked',()=>{hvDraw();if(hWant!==null&&Math.abs(hWant-hv.currentTime)>0.05){hv.currentTime=hWant}else hBusy=false});
-function tlHover(e){if(!dur||!hv.src)return;const r=tl.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),t=f*dur;
+function tlHover(e){if(!dur)return;tpc.style.display=Y.on?'none':'';const r=tl.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),t=f*dur;
   const half=104,x=Math.min(r.width-half,Math.max(half,f*r.width));tp.style.left=x+'px';tp.style.display='block';
   tp.querySelector('.pt').textContent=tcShort(t);
   const near=notes.find(n=>Math.abs(n.t-t)<=dur*6/r.width),pn=tp.querySelector('.pn');
   if(near){pn.style.display='block';pn.textContent=numOf(near)+'. '+(near.text||'(표시만)')}else pn.style.display='none';
-  hWant=t;if(!hBusy){hBusy=true;hv.currentTime=t}}
+  if(Y.on||!hv.src)return;hWant=t;if(!hBusy){hBusy=true;hv.currentTime=t}}
 tl.addEventListener('mousemove',tlHover);
 addEventListener('mousemove',e=>{if(seeking)tlHover(e)});
 tl.addEventListener('mouseleave',()=>{if(!seeking)tp.style.display='none'});
@@ -600,6 +642,7 @@ addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){if(lastDel){notes.push(lastDel);lastDel=null;persist();render();toast('되돌렸습니다')}e.preventDefault();return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='?'||(e.code==='Slash'&&e.shiftKey)){e.preventDefault();openHelp();return}
+  if(e.code==='Escape'&&$('#pick').classList.contains('open')){closePick();return}
   if(e.code==='Escape'){if($('#help').classList.contains('open'))closeHelp();$('#menu').classList.remove('open');return}
   if(!file)return;
   let k=e.code;if(/^Numpad[1-4]$/.test(k)&&!actOf(k))k='Digit'+k.slice(6);const a=actOf(k);if(a){e.preventDefault();RUN[a](e)}
