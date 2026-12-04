@@ -26,6 +26,7 @@ addEventListener('message',e=>{const m=e.data;if(!m||!m.wfcmd||!ready)return;
   else if(m.c==='pause')P.pauseVideo();
   else if(m.c==='seek'){mainT=m.t;if(!ad)P.seekTo(m.t,true);send({ev:'seeked',t:m.t})}
   else if(m.c==='rate')P.setPlaybackRate(m.r);
+  else if(m.c==='vol'){P.setVolume(m.v);if(m.m)P.mute();else P.unMute()}
 });
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>

@@ -84,6 +84,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;displa
 #tlprev .pn{max-width:220px;margin:3px auto 0;padding:2px 7px;border-radius:4px;background:var(--red);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tick{position:absolute;top:3px;width:2px;height:16px;margin-left:-1px;background:var(--red);border-radius:1px}
 #bar{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:4px;gap:10px}
+#vol{display:inline-flex;align-items:center;gap:4px;margin-left:8px}
+#vbtn{border:0;background:none;padding:2px;cursor:pointer;color:var(--ink);display:flex;opacity:.8}#vbtn:hover{opacity:1}
+#vsl{width:84px;accent-color:#4f46e5;cursor:pointer}
+#vpct{font-size:11px;color:var(--sub);min-width:28px;font-variant-numeric:tabular-nums}
 #time{font-variant-numeric:tabular-nums;color:var(--ink);min-width:130px}
 #rate{border:1px solid #d1d5db;border-radius:6px;padding:2px 8px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;background:#fff}
 #keys{text-align:right;min-width:130px}
@@ -219,6 +223,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <div id="bar">
       <span id="time">00:00.00 / 00:00</span>
       <span id="rate">▮▮ 1×</span>
+      <span id="vol" title="음량 — M 음소거 · ↑↓ 10%씩"><button id="vbtn" aria-label="음소거"></button><input type="range" id="vsl" min="0" max="100" step="1" aria-label="음량"><span id="vpct"></span></span>
       <span id="keys">화면 클릭/끌기 또는 <kbd data-k="note"></kbd> 메모 | <kbd data-k="play"></kbd> 재생/정지 | <kbd data-k="faster"></kbd> 빠르게 <kbd data-k="slower"></kbd> 느리게 <kbd data-k="rate1"></kbd> 1× | <kbd data-k="r1"></kbd>–<kbd data-k="r4"></kbd> 배속 | <kbd>?</kbd> 전체 단축키</span>
     </div>
   </section>
@@ -323,13 +328,14 @@ addEventListener('message',e=>{const f=$('#ytf');if(!f||e.source!==f.contentWind
   if(m.ev==='ready'){clearTimeout(Y.to);Y.title=m.title||'';if(m.rates&&m.rates.length)Y.maxRate=Math.max(...m.rates);
     if(file&&file.yt&&Y.title){file.name=Y.title;$('#vname').textContent='▶ '+Y.title}
     if(m.dur){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
-    if(Y.wantT){v.currentTime=Y.wantT;Y.wantT=0}}
+    if(Y.wantT){v.currentTime=Y.wantT;Y.wantT=0}
+    applyVol(false);setTimeout(()=>{if(Y.on&&!played)v.play()},150)}
   else if((m.ev==='t'||m.ev==='state')&&m.ad!==undefined&&!!m.ad!==Y.ad){Y.ad=!!m.ad;stage.classList.toggle('ytad',Y.ad);if(!$('#adtag')){const a=document.createElement('div');a.id='adtag';a.textContent='유튜브 광고 중 — 끝나면 영상이 이어집니다 (오른쪽 아래 건너뛰기 눌러도 됨)';stage.appendChild(a)}if(!Y.ad){Y.lockT=0}}
   if(Y.ad&&(m.ev==='t'||m.ev==='state')){}
   else if(m.ev==='t'||m.ev==='state'){
     if(m.dur&&!Y.dur){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
     if(now>Y.lockS){const p=!(m.s===1||m.s===3);if(p!==Y.paused){Y.paused=p;v.dispatchEvent(new Event(p?'pause':'play'))}}
-    Y.adv=m.s===1;if(now>Y.lockT&&now>Y.lockS){Y.t=m.t;Y.at=now}if(m.r&&now>Y.lockS)Y.rate=m.r}
+    Y.adv=m.s===1;if(m.s===1)played=true;if(now>Y.lockT&&now>Y.lockS){Y.t=m.t;Y.at=now}if(m.r&&now>Y.lockS)Y.rate=m.r}
   else if(m.ev==='seeked'){v.dispatchEvent(new Event('seeked'))}
   else if(m.ev==='error'){const c=m.code;err.innerHTML='<b>유튜브 영상을 틀 수 없습니다 (코드 '+c+').</b><br>'+(c==100?'영상이 없거나 비공개입니다. 일부공개(링크 있는 사람)로 바꿔 주세요.':c==101||c==150?'영상 주인이 다른 사이트에서 재생(퍼가기)을 막아 두었습니다. 유튜브 스튜디오 → 세부정보 → 퍼가기 허용을 켜 주세요.':'링크를 다시 확인해 주세요.');err.style.display='block'}
 });
@@ -357,7 +363,25 @@ function parseTc(s){if(typeof s!=='string')return 0;const a=s.split(':').map(Num
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 
 /* ---------- 영상 열기 ---------- */
-function openVideo(f){
+/* 처음 한 번은 화면 클릭 = 재생(썸네일 재생 버튼 누르는 사람 배려). 실제로 재생이 시작된 뒤부터 클릭 = 메모 */
+let played=false;vEl.addEventListener('playing',()=>{played=true});
+/* 음량: 로컬 영상·유튜브 공통. 0~100, 음소거 따로. 컴퓨터에 기억 */
+const VOL={v:100,m:false};try{Object.assign(VOL,JSON.parse(localStorage.getItem('wf:vol')||'{}'))}catch(x){}
+const VI={on:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+ low:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+ off:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>'};
+function applyVol(save){VOL.v=Math.max(0,Math.min(100,Math.round(VOL.v)));const mute=VOL.m||VOL.v===0;
+  vEl.volume=VOL.v/100;vEl.muted=mute;if(Y.on)ytCmd({c:'vol',v:VOL.v,m:mute});
+  $('#vsl').value=mute?0:VOL.v;$('#vpct').textContent=mute?'음소거':VOL.v+'%';$('#vbtn').innerHTML=mute?VI.off:VOL.v<50?VI.low:VI.on;$('#vbtn').title=mute?'소리 켜기 (M)':'음소거 (M)';
+  $('#vsl').style.background='';if(save)try{localStorage.setItem('wf:vol',JSON.stringify(VOL))}catch(x){}}
+function volBy(d){if(VOL.m){VOL.m=false;if(!VOL.v)VOL.v=10}VOL.v+=d;applyVol(true);toast('음량 '+(VOL.v?VOL.v+'%':'0 (음소거)'))}
+function volMute(){if(VOL.m||!VOL.v){VOL.m=false;if(!VOL.v)VOL.v=50}else VOL.m=true;applyVol(true);toast(VOL.m?'음소거':'소리 켬 '+VOL.v+'%')}
+$('#vsl').addEventListener('input',e=>{VOL.v=+e.target.value;VOL.m=false;applyVol(true)});
+$('#vsl').addEventListener('keydown',e=>e.stopPropagation());
+$('#vbtn').onclick=e=>{volMute();e.currentTarget.blur()};
+$('#vsl').addEventListener('change',e=>e.target.blur());
+applyVol(false);
+function openVideo(f){played=false;
   if(!f)return;
   closeEdit(false);
   const swap=file&&(!!file.yt!==!!f.yt);/* 유튜브 ↔ 받은 mp4로 바꿔 열면 메모를 들고 감 */
@@ -507,6 +531,7 @@ ov.addEventListener('mousedown',e=>{
   if(e.target.classList.contains('dot')){e.preventDefault();const id=e.target.dataset.id;if(id){e.stopPropagation();startNote({id})}return}
   e.preventDefault();
   if(!file){openPick();return}
+  if(!played&&!editing){v.play().catch(()=>{});toast('재생 시작 — 이제부터 화면을 클릭하면 메모가 남습니다');return}
   if(editing)closeEdit(true);
   const r=ov.getBoundingClientRect();
   const cl=(a,b)=>Math.min(1,Math.max(0,a/b));
@@ -799,7 +824,7 @@ $('#help').addEventListener('click',e=>{if(e.target.id==='help')closeHelp()});
 
 window.__wf={get dirty(){return dirty},get expected(){return expected},setName,backFor,get saveH(){return saveH},saveHtml,get notes(){return notes},get editing(){return editing},v,set,aiText,kakaoText,notionText,reportHtml};
 /* ---------- 단축키 바꾸기 ---------- */
-const ACTS=[['play','재생 / 정지','재생/정지','Space'],['r1','1× 배속','1×','Digit1'],['r2','2× 배속','2×','Digit2'],['r3','3× 배속','3×','Digit3'],['r4','4× 배속','4×','Digit4'],['faster','빠르게','빠르게','KeyC'],['slower','느리게','느리게','KeyX'],['rate1','1×로 되돌리기','1×로','KeyZ'],['back','5초 뒤로 (Shift 1초)','5초 뒤','ArrowLeft'],['fwd','5초 앞으로 (Shift 1초)','5초 앞','ArrowRight'],['fprev','1프레임 뒤','1프레임 뒤','Comma'],['fnext','1프레임 앞','1프레임 앞','Period'],['note','글만 메모','글만 메모','KeyD']];
+const ACTS=[['play','재생 / 정지','재생/정지','Space'],['r1','1× 배속','1×','Digit1'],['r2','2× 배속','2×','Digit2'],['r3','3× 배속','3×','Digit3'],['r4','4× 배속','4×','Digit4'],['faster','빠르게','빠르게','KeyC'],['slower','느리게','느리게','KeyX'],['rate1','1×로 되돌리기','1×로','KeyZ'],['back','5초 뒤로 (Shift 1초)','5초 뒤','ArrowLeft'],['fwd','5초 앞으로 (Shift 1초)','5초 앞','ArrowRight'],['fprev','1프레임 뒤','1프레임 뒤','Comma'],['fnext','1프레임 앞','1프레임 앞','Period'],['note','글만 메모','글만 메모','KeyD'],['mute','음소거 / 소리 켜기','음소거','KeyM'],['volup','음량 10% 올리기','음량+','ArrowUp'],['voldn','음량 10% 내리기','음량−','ArrowDown']];
 const KFIX={Escape:'취소',Enter:'메모 저장',NumpadEnter:'메모 저장',Slash:'? 도움말',Tab:'',ShiftLeft:'',ShiftRight:'',ControlLeft:'',ControlRight:'',AltLeft:'',AltRight:'',MetaLeft:'',MetaRight:'',CapsLock:'',Backspace:''};
 const KL={Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\',Minus:'-',Equal:'=',Backquote:'`',Backspace:'⌫',Tab:'Tab',CapsLock:'Caps',Enter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift',Escape:'Esc'};
 function keyLabel(c){if(!c)return'없음';if(KL[c])return KL[c];if(/^Key/.test(c))return c.slice(3);if(/^Digit/.test(c))return c.slice(5);if(/^Numpad/.test(c))return'Num'+c.slice(6);return c}
@@ -808,7 +833,7 @@ ACTS.forEach(a=>{if(!keys[a[0]])keys[a[0]]=a[3]});
 function actOf(code){for(const a of ACTS)if(keys[a[0]]===code)return a[0];return null}
 function fillKbd(){document.querySelectorAll('kbd[data-k]').forEach(el=>el.textContent=keyLabel(keys[el.dataset.k]))}
 function saveKeys(){localStorage.setItem('wf:keys',JSON.stringify(keys));fillKbd()}
-const RUN={play:()=>toggle(),r1:()=>setRate(1),r2:()=>setRate(2),r3:()=>setRate(3),r4:()=>setRate(4),faster:()=>step(1),slower:()=>step(-1),rate1:()=>setRate(1),back:e=>nudge(e.shiftKey?-1:-5),fwd:e=>nudge(e.shiftKey?1:5),fprev:()=>{v.pause();nudge(-1/set.fps)},fnext:()=>{v.pause();nudge(1/set.fps)},note:()=>startNote({})};
+const RUN={mute:()=>volMute(),volup:()=>volBy(10),voldn:()=>volBy(-10),play:()=>toggle(),r1:()=>setRate(1),r2:()=>setRate(2),r3:()=>setRate(3),r4:()=>setRate(4),faster:()=>step(1),slower:()=>step(-1),rate1:()=>setRate(1),back:e=>nudge(e.shiftKey?-1:-5),fwd:e=>nudge(e.shiftKey?1:5),fprev:()=>{v.pause();nudge(-1/set.fps)},fnext:()=>{v.pause();nudge(1/set.fps)},note:()=>startNote({})};
 const KROWS=['Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal Backspace:2','Tab:1.5 KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight Backslash:1.5','CapsLock:1.8 KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Enter:2.2','ShiftLeft:2.4 KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash ShiftRight:2.6','gap:4.4 Space:6 gap:0.6 ArrowLeft ArrowUp ArrowDown ArrowRight'];
 let arm=null;
 function drawKmap(){const kb=$('#kb');kb.className='kb'+(arm?' wait':'');
