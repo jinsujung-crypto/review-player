@@ -209,6 +209,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <div id="fname"><b>검수 플레이어</b><span id="vname">영상을 불러오세요</span></div>
   <span id="who" title="여기에 이름을 쓰면 메모마다 붙습니다 (이 PC에 기억됨)"></span><span id="saved"></span>
   <button class="btn sq" id="bTheme" title="화면 테마: 자동(PC 설정 따라감) → 밝게 → 어둡게">◐</button>
+  <button class="btn" id="bAsp" style="display:none" title="유튜브 영상 방향: 쇼츠·세로 영상이면 세로로 (메모 위치를 실제 화면 기준으로 맞춤)">가로 16:9</button>
   <button class="btn" id="bOpenV" title="PC 영상 파일 · 유튜브 링크 · 받은 검수 파일">영상 불러오기</button>
   <button class="btn" id="bOpenP">프로젝트 열기</button>
   <button class="btn" id="bSaveP" title="⌘S·Ctrl+S 저장(처음엔 위치 지정, 이후 같은 파일에 덮어쓰기) / ⇧⌘S·Ctrl+Shift+S 다른 이름으로 저장">저장</button>
@@ -294,6 +295,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <table><tr><th>유튜브에서도 됨</th><th>안 되거나 다른 것</th></tr>
 <tr><td>점·박스·글 메모, 재생·이동 단축키, 음량, 저장·내보내기</td><td><b>배속은 2배까지</b> · <b>캡처 그림이 안 들어감</b>(시간·위치·글은 들어감) · 타임라인 미리보기는 시간만 · 프레임 정확도가 조금 떨어짐</td></tr></table>
 <div class="tip">캡처가 필요하면, 유튜브로 메모를 다 찍은 뒤 같은 영상의 mp4를 화면에 끌어다 놓으세요. 메모는 그대로 남고 캡처·미리보기가 다 됩니다.</div>
+<p><b>쇼츠·세로 영상</b>은 양옆이 검게 나옵니다. 쇼츠 링크(youtube.com/shorts/…)는 자동으로 세로로 잡히고, 일반 링크로 올린 세로 영상은 상단 <b>가로 16:9</b> 버튼을 눌러 <b>세로 9:16</b>으로 바꾸세요. 메모 위치가 실제 화면 기준으로 맞춰져, 나중에 mp4로 바꿔 열어도 같은 자리에 찍힙니다(검은 여백은 클릭해도 메모가 안 생김).</p>
 <p>앞에 <b>유튜브 광고</b>가 나오면 주황색 안내가 뜹니다. 끝나거나 '건너뛰기'를 누르면 보던 자리로 돌아옵니다.</p>
 
 <h4 id="g4"><span>4</span>재생·음량</h4>
@@ -398,7 +400,7 @@ const hv=document.createElement('video');hv.muted=true;hv.preload='auto';
    postMessage로 조종한다. 아래 v는 <video>와 같은 모양(currentTime·paused·play…)이라 나머지 코드는 그대로 쓴다. */
 const DEFAULT_HOST='https://jinsujung-crypto.github.io/review-player/';/* 배포하면 'https://계정.github.io/저장소/' */
 function ytHost(){const h=localStorage.getItem('wf:host')||DEFAULT_HOST;if(h)return h.replace(/\/?$/,'/');if(/^https?:$/.test(location.protocol))return location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');return ''}
-const Y={ad:false,on:false,id:null,t:0,at:0,paused:true,adv:false,rate:1,dur:0,title:'',maxRate:2,lockT:0,lockS:0,wantT:0,to:0};
+const Y={vert:false,ad:false,on:false,id:null,t:0,at:0,paused:true,adv:false,rate:1,dur:0,title:'',maxRate:2,lockT:0,lockS:0,wantT:0,to:0};
 const v=new EventTarget();
 ['loadedmetadata','error','seeked','pause','play'].forEach(t=>vEl.addEventListener(t,()=>{if(!Y.on)v.dispatchEvent(new Event(t))}));
 function ytNow(){let t=Y.t;if(Y.adv&&!Y.paused)t+=(performance.now()-Y.at)/1000*Y.rate;return Math.max(0,Y.dur?Math.min(Y.dur,t):t)}
@@ -408,8 +410,8 @@ Object.defineProperties(v,{
   playbackRate:{get(){return Y.on?Y.rate:vEl.playbackRate},set(r){if(!Y.on){vEl.playbackRate=r;return}Y.t=ytNow();Y.at=performance.now();Y.rate=Math.min(r,Y.maxRate);ytCmd({c:'rate',r:Y.rate})}},
   paused:{get(){return Y.on?Y.paused:vEl.paused}},
   duration:{get(){return Y.on?Y.dur:vEl.duration}},
-  videoWidth:{get(){return Y.on?(Y.dur?1920:0):vEl.videoWidth}},
-  videoHeight:{get(){return Y.on?(Y.dur?1080:0):vEl.videoHeight}},
+  videoWidth:{get(){return Y.on?(Y.dur?(Y.vert?1080:1920):0):vEl.videoWidth}},
+  videoHeight:{get(){return Y.on?(Y.dur?(Y.vert?1920:1080):0):vEl.videoHeight}},
   src:{get(){return vEl.src},set(x){vEl.src=x}}
 });
 v.play=()=>{if(!Y.on)return vEl.play();Y.t=ytNow();Y.at=performance.now();Y.paused=false;Y.lockS=Y.at+900;ytCmd({c:'play'});v.dispatchEvent(new Event('play'));return Promise.resolve()};
@@ -431,16 +433,23 @@ addEventListener('message',e=>{const f=$('#ytf');if(!f||e.source!==f.contentWind
 });
 function ytId(s){s=(s||'').trim();if(/^[\w-]{11}$/.test(s))return s;const m=s.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})/);return m?m[1]:null}
 function ytStart(s){const m=(s||'').match(/[?&#](?:t|start)=([\dhms]+)/);if(!m)return 0;if(/^\d+$/.test(m[1]))return +m[1];let t=0;m[1].replace(/(\d+)([hms])/g,(_,n,u)=>{t+=n*({h:3600,m:60,s:1})[u]});return t}
-function shareLink(){return file&&file.yt?(ytHost()?ytHost()+'?yt='+file.yt:'https://youtu.be/'+file.yt):''}
+function shareLink(){return file&&file.yt?(ytHost()?ytHost()+'?yt='+file.yt+(Y.vert?'&vert=1':''):(Y.vert?'https://youtube.com/shorts/'+file.yt:'https://youtu.be/'+file.yt)):''}
+/* 쇼츠·세로 영상: 유튜브는 16:9 틀에 양옆 검정으로 보여줌 → 메모 좌표는 가운데 실제 화면 기준(0~1)으로 저장 */
+const ASPK=81/256;/* 16:9 틀 안에서 9:16 화면이 차지하는 가로 비율 */
+function ytVertOf(id,s){const k=localStorage.getItem('wf:ytv:'+id);if(k!=null)return k==='1';return /\/shorts\//.test(s||'')||/[?&]vert=1/.test(s||'')}
+function frameToContent(n){const fx=x=>Math.min(1,Math.max(0,(x-(1-ASPK)/2)/ASPK));if(n.x!=null)n.x=+fx(n.x).toFixed(4);if(n.box){const x0=fx(n.box.x),x1=fx(n.box.x+n.box.w);n.box.x=+x0.toFixed(4);n.box.w=+(x1-x0).toFixed(4)}}
+function contentToFrame(n){const fx=x=>x*ASPK+(1-ASPK)/2;if(n.x!=null)n.x=+fx(n.x).toFixed(4);if(n.box){n.box.x=+fx(n.box.x).toFixed(4);n.box.w=+(n.box.w*ASPK).toFixed(4)}}
+function aspBtn(){const b=$('#bAsp');b.style.display=Y.on?'':'none';b.textContent=Y.vert?'세로 9:16':'가로 16:9';b.classList.toggle('green',Y.vert)}
+function setVert(on,conv){if(!Y.on||Y.vert===on)return;if(editing)closeEdit(true);if(conv)notes.forEach(n=>{if(n.x!=null)(on?frameToContent:contentToFrame)(n)});Y.vert=on;localStorage.setItem('wf:ytv:'+Y.id,on?'1':'0');aspBtn();layout();render();if(conv&&notes.some(n=>n.x!=null))persist();toast(on?'세로 영상으로 봅니다 — 메모 위치는 가운데 화면 기준':'가로 영상으로 봅니다')}
 function openYouTube(s){const id=ytId(s);if(!id){toast('유튜브 링크를 알아볼 수 없습니다');return false}
   if(!ytHost()){err.innerHTML='<b>이 파일에서는 아직 유튜브를 틀 수 없습니다.</b><br>유튜브가 PC에 저장된 HTML 안 재생을 막습니다. 온라인 검수 플레이어 주소가 정해지면 이 버전에서도 바로 됩니다.';err.style.display='block';drop.classList.add('hide');stage.classList.remove('empty');return false}
-  openVideo({name:'YouTube '+id,size:0,yt:id,t0:ytStart(s)});return true}
-function ytLoad(id,t0){Y.ad=false;stage.classList.remove('ytad');Y.on=true;Y.id=id;Y.t=t0||0;Y.at=performance.now();Y.paused=true;Y.adv=false;Y.rate=1;Y.dur=0;Y.wantT=t0||0;Y.maxRate=2;
+  openVideo({name:'YouTube '+id,size:0,yt:id,t0:ytStart(s),vert:ytVertOf(id,s)});return true}
+function ytLoad(id,t0,vert){Y.vert=!!vert;Y.ad=false;stage.classList.remove('ytad');Y.on=true;Y.id=id;Y.t=t0||0;Y.at=performance.now();Y.paused=true;Y.adv=false;Y.rate=1;Y.dur=0;Y.wantT=t0||0;Y.maxRate=2;
   vEl.removeAttribute('src');tv.removeAttribute('src');hv.removeAttribute('src');try{vEl.load()}catch(x){}
   let f=$('#ytf');if(!f){f=document.createElement('iframe');f.id='ytf';f.allow='autoplay; encrypted-media';stage.insertBefore(f,ov)}
-  f.src=ytHost()+'yt.html?id='+id;stage.classList.add('yt');
+  f.src=ytHost()+'yt.html?id='+id;stage.classList.add('yt');aspBtn();
   clearTimeout(Y.to);Y.to=setTimeout(()=>{if(Y.on&&Y.id===id&&!Y.dur){err.innerHTML='<b>유튜브 영상을 불러오지 못했습니다.</b><br>인터넷 연결과 링크를 확인해 주세요.';err.style.display='block'}},15000)}
-function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);const f=$('#ytf');if(f)f.remove();stage.classList.remove('yt')}
+function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);const f=$('#ytf');if(f)f.remove();stage.classList.remove('yt');aspBtn()}
 
 /* ---------- 시간 ---------- */
 const p2=n=>String(n).padStart(2,'0');
@@ -482,13 +491,14 @@ function openVideo(f){played=false;hBusy=false;hWant=null;
   if(saveH)idbSet(key,saveH);
   if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);
   err.style.display='none';
-  if(f.yt){url=null;ytLoad(f.yt,f.t0)}
+  if(f.yt){url=null;ytLoad(f.yt,f.t0,f.vert)}
   else{ytOff();url=f.src||URL.createObjectURL(f);v.src=url;tv.src=url;hv.src=url}
   v.playbackRate=1;
   $('#vname').textContent=(f.yt?'▶ ':'')+f.name;
   drop.classList.add('hide');stage.classList.remove('empty');
   const saved=JSON.parse(localStorage.getItem(key)||'null');
   notes=saved&&saved.notes?saved.notes:[];
+  if(f.yt&&f.vert&&saved&&!saved.asp&&notes.some(n=>n.x!=null))notes.forEach(frameToContent);
   const add=pending.filter(o=>!notes.some(k=>Math.abs(k.t-o.t)<0.05&&(k.text||'')===(o.text||'')));
   if(add.length){notes=notes.concat(add);sortNotes();persist(!pendDirty)}
   checkExpected(f);
@@ -553,7 +563,7 @@ function persist(keepClean){
   if(!keepClean)dirty=true;
   if(!key){showSaved();return}
   const at=new Date();const s=p2(at.getHours())+':'+p2(at.getMinutes());
-  const data={notes,at:s,clean:!dirty};
+  const data={notes,at:s,clean:!dirty,asp:1};
   try{localStorage.setItem(key,JSON.stringify(data))}
   catch(e){try{localStorage.setItem(key,JSON.stringify({notes:notes.map(n=>({...n,thumb:null})),at:s}));toast('저장 공간이 부족해 썸네일은 빼고 저장했습니다')}catch(e2){toast('자동 저장 실패 — 프로젝트 저장(.json)을 눌러 주세요')}}
   showSaved();
@@ -784,7 +794,7 @@ function checkExpected(f){if(!expected)return;const e=expected;expected=null;sho
   else if(e.size&&f.size&&e.size!==f.size)setTimeout(()=>toast('주의: 이름은 같지만 용량이 달라요 — 다른 버전 영상일 수 있습니다'),2300)}
 function projectObj(withThumb){
   const rv=[...new Set(notes.map(n=>n.by).filter(Boolean))];
-  return{project_name:baseName(),youtube:file&&file.yt||(expected&&expected.yt)||null,video_file:file?file.name:(expected&&expected.name)||null,video_bytes:file?(file.size||null):(expected&&expected.size)||null,duration:+(dur||(expected&&expected.dur)||0).toFixed(2),reviewers:rv,
+  return{project_name:baseName(),youtube:file&&file.yt||(expected&&expected.yt)||null,youtube_vertical:file&&file.yt?Y.vert:(expected&&expected.yt?!!expected.vert:null),video_file:file?file.name:(expected&&expected.name)||null,video_bytes:file?(file.size||null):(expected&&expected.size)||null,duration:+(dur||(expected&&expected.dur)||0).toFixed(2),reviewers:rv,
     video_size_px:[v.videoWidth||null,v.videoHeight||null],fps:set.fps,
     notes:notes.map((n,i)=>{const o={no:i+1,tc:tcCs(n.t),timecode:tcFr(n.t),t:+n.t.toFixed(3),text:n.text,
       x:n.x==null?null:+n.x.toFixed(4),y:n.y==null?null:+n.y.toFixed(4),by:n.by||null};
@@ -867,7 +877,9 @@ function openProject(f){
     else if(d.video_file&&file&&d.video_file!==file.name)toast('주의: 프로젝트 영상('+d.video_file+')과 지금 영상 이름이 다릅니다');
     else if(d.video_bytes&&file&&file.size&&d.video_bytes!==file.size)toast('주의: 영상 이름은 같지만 용량이 달라요 — 다른 버전일 수 있습니다');
     else toast('메모 '+loaded.length+'개를 불러왔습니다'+(file?'':' — 이제 영상을 끌어다 놓으세요'));
-    if(!file&&d.video_file)expected={name:d.video_file,size:d.video_bytes||0,dur:d.duration||0,yt:d.youtube||null};
+    if(d.youtube&&typeof d.youtube_vertical==='boolean')localStorage.setItem('wf:ytv:'+d.youtube,d.youtube_vertical?'1':'0');
+    if(d.youtube&&file&&file.yt===d.youtube&&typeof d.youtube_vertical==='boolean'&&d.youtube_vertical!==Y.vert){Y.vert=d.youtube_vertical;aspBtn();layout()}
+    if(!file&&d.video_file)expected={name:d.video_file,size:d.video_bytes||0,dur:d.duration||0,yt:d.youtube||null,vert:!!d.youtube_vertical};
     const merged=hadNotes&&notes.length!==loaded.length;persist(true);dirty=wasDirty||merged;persist(true);if(!merged&&!wasDirty&&fh)fileAt='(열어 둔 파일)';showSaved();showNeed();render();if(file)fillMissingThumbs();
   });
 }
@@ -884,8 +896,8 @@ function notionText(){return '## '+baseName()+' 검수 ('+notes.length+'개)\n\n
 function aiText(){
   return '아래는 영상 검수 메모입니다. tc=분:초.백분의1초, timecode=HH:MM:SS:FF('+set.fps+'fps), x·y=화면 왼쪽 위 기준 비율(0~1, 박스면 박스 중심), box=네모 범위(x,y,w,h 비율), px·box_px=원본 해상도 픽셀 좌표, text가 빈 것은 "여기를 봐라" 표시만 한 것입니다. 각 메모를 그 시점·그 위치의 지시로 처리해 주세요.\n\n'+JSON.stringify(projectObj(false),null,2);
 }
-function reportHtml(){
-  const rows=notes.map((n,i)=>`<tr><td class="n">${i+1}</td><td class="im">${n.thumb?`<img src="${n.thumb}">`:n.x!=null?`<div style="position:relative;aspect-ratio:16/9;background:#1f2937;border-radius:6px">${n.box?`<div style="position:absolute;left:${n.box.x*100}%;top:${n.box.y*100}%;width:${n.box.w*100}%;height:${n.box.h*100}%;border:2px solid #ef4444"></div>`:`<div style="position:absolute;left:${n.x*100}%;top:${n.y*100}%;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #ef4444;background:#fff"></div>`}</div>`:''}</td><td><div class="t">${file&&file.yt?`<a href="https://youtu.be/${file.yt}?t=${Math.floor(n.t)}" target="_blank" style="color:inherit">${tcShort(n.t)} ↗</a>`:tcShort(n.t)} <span>${tcFr(n.t)}</span>${n.by?` <em>${esc(n.by)}</em>`:''}</div><div class="b">${esc(n.text).replace(/\n/g,'<br>')}</div>${n.x!=null?`<div class="p">화면 위치 ${Math.round(n.x*100)}%, ${Math.round(n.y*100)}%</div>`:''}</td></tr>`).join('');
+function reportHtml(){const VT=!!(file&&file.yt&&Y.vert);
+  const rows=notes.map((n,i)=>`<tr><td class="n">${i+1}</td><td class="im">${n.thumb?`<img src="${n.thumb}">`:n.x!=null?`${VT?'<div style="aspect-ratio:16/9;background:#000;border-radius:6px;display:flex;justify-content:center">':''}<div style="position:relative;${VT?'height:100%;aspect-ratio:9/16':'aspect-ratio:16/9;border-radius:6px'};background:#1f2937">${n.box?`<div style="position:absolute;left:${n.box.x*100}%;top:${n.box.y*100}%;width:${n.box.w*100}%;height:${n.box.h*100}%;border:2px solid #ef4444"></div>`:`<div style="position:absolute;left:${n.x*100}%;top:${n.y*100}%;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #ef4444;background:#fff"></div>`}</div>${VT?'</div>':''}`:''}</td><td><div class="t">${file&&file.yt?`<a href="https://youtu.be/${file.yt}?t=${Math.floor(n.t)}" target="_blank" style="color:inherit">${tcShort(n.t)} ↗</a>`:tcShort(n.t)} <span>${tcFr(n.t)}</span>${n.by?` <em>${esc(n.by)}</em>`:''}</div><div class="b">${esc(n.text).replace(/\n/g,'<br>')}</div>${n.x!=null?`<div class="p">화면 위치 ${Math.round(n.x*100)}%, ${Math.round(n.y*100)}%</div>`:''}</td></tr>`).join('');
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(baseName())} 검수</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b6cf9%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238b5cf6%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22hl%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.35%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e6e9f2%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22co%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff8a9b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e11d48%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22vi%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237c6cf6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235b3fd9%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22s%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2212%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%231e1048%22%20flood-opacity%3D%22.35%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22bs%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2214%22%20stdDeviation%3D%2214%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.3%22%2F%3E%3C%2Ffilter%3E%3CclipPath%20id%3D%22c%22%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cg%20filter%3D%22url%28%23bs%29%22%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22url%28%23hl%29%22%2F%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.3%22%20stroke-width%3D%223%22%2F%3E%3Cg%20filter%3D%22url%28%23s%29%22%3E%3Crect%20x%3D%2292%22%20y%3D%22120%22%20width%3D%22328%22%20height%3D%22210%22%20rx%3D%2234%22%20fill%3D%22url%28%23w%29%22%2F%3E%3C%2Fg%3E%3Cpath%20transform%3D%22translate%28-8%200%29%22%20d%3D%22M232%20182c0-10%2011-16%2019-11l70%2043c8%205%208%2017%200%2022l-70%2043c-8%205-19-1-19-11z%22%20fill%3D%22url%28%23vi%29%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22374%22%20width%3D%22328%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23fff%22%20opacity%3D%22.28%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22374%22%20width%3D%22196%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23fff%22%2F%3E%3Cg%20filter%3D%22url%28%23s%29%22%3E%3Cpath%20d%3D%22M318%20300c-24%200-42%2018-42%2041%200%2030%2042%2066%2042%2066s42-36%2042-66c0-23-18-41-42-41z%22%20fill%3D%22url%28%23co%29%22%2F%3E%3Ccircle%20cx%3D%22318%22%20cy%3D%22340%22%20r%3D%2214%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><style>
 body{font-family:"Pretendard","Apple SD Gothic Neo",sans-serif;margin:32px;color:#111}h1{font-size:20px;margin:0 0 4px}.s{color:#6b7280;font-size:13px;margin-bottom:20px}
 table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5e7eb;padding:12px 10px;vertical-align:top}
@@ -960,6 +972,7 @@ fillKbd();layout();render();showWho();showSaved();if(!localStorage.getItem('wf:o
 const DEFAULT_YT='';
 {const q=new URLSearchParams(location.search).get('yt');if(q)openYouTube(q);else if(DEFAULT_YT&&/^https?:$/.test(location.protocol)&&!/localhost|127\.0\.0\.1/.test(location.host))openYouTube(DEFAULT_YT)}
 /* 테마 전환 */
+$('#bAsp').onclick=e=>{setVert(!Y.vert,true);e.currentTarget.blur()};
 $('#bTheme').onclick=()=>{const o=['auto','light','dark'],c=localStorage.getItem('wf:theme')||'auto',n=o[(o.indexOf(c)+1)%3];localStorage.setItem('wf:theme',n);__applyTheme();toast('화면 테마: '+({auto:'자동 (PC 설정 따라감)',light:'밝게',dark:'어둡게'})[n])};
 })();
 </script>
