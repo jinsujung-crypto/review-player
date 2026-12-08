@@ -244,6 +244,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <button class="btn" id="bGuide" title="사용법 (H)">사용법</button>
   <button class="btn" id="bKeyTop" title="단축키 보기·바꾸기">단축키</button>
   <button class="btn" id="bFeedback" title="불편한 점·버그·원하는 기능 알려 주기">의견 보내기</button>
+  <button class="btn" id="bInstall" hidden title="바탕화면·Dock에 검수 플레이어 아이콘을 만듭니다" style="background:#2563eb;color:#fff;border-color:#2563eb">⬇ 앱으로 설치</button>
   <button class="btn" id="bHelp" title="설정 (반응 보정·FPS·검수자 이름 등)">설정</button>
   <span id="appVer" title="검수 플레이어 버전" style="font-size:11px;color:#9ca3af;margin-left:4px;align-self:center"></span>
   <input type="file" id="fV" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
@@ -340,7 +341,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <h4 id="g7"><span>7</span>자주 묻는 것</h4>
 <p><b>영상이 안 나와요.</b> ProRes·MJPEG면 H.264로 다시 뽑으세요. 유튜브는 비공개가 아닌지(일부공개는 됨), 퍼가기가 허용돼 있는지 확인하세요.<br>
 <b>메모가 없어졌어요.</b> 영상 파일 이름이나 용량이 바뀌면 다른 영상으로 봅니다. 같은 파일로 열거나 저장한 HTML로 여세요.<br>
-<b>클릭했는데 시간이 살짝 앞이에요.</b> 반응 보정 때문입니다. <kbd>?</kbd> 설정에서 그 배속 값을 줄이세요.<br>
+<b>멈추면 메모가 살짝 늦게 찍혀요.</b> 누르기까지 걸린 시간 때문입니다. 메모 창의 ‹ › 로 당기거나, 오른쪽 위 <b>설정</b>에서 '반응 보정'을 켜세요.<br>
 <b>링크를 열었는데 재생이 안 돼요.</b> 브라우저가 자동 재생을 막은 경우입니다. 화면을 한 번 클릭하면 재생됩니다.<br>
 <b>화면이 너무 밝아요.</b> 위의 ◐ 버튼: 자동 → 밝게 → 어둡게.</p>
 </div></div></div>
@@ -357,8 +358,8 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <div id="help"><div class="card">
   <h3>설정</h3>
   <div class="set">
-    <b>반응 보정</b> — 재생 중에 클릭하면 보고 누르기까지 걸린 만큼 영상을 앞으로 당겨 찍습니다. 배속마다 따로 정합니다(영상 기준 초, 사이 배속은 자동으로 이어짐). 메모가 늦게 찍히면 값을 키우고, 너무 앞에 찍히면 줄이세요.<br>
-    <span id="sRt"></span><br>
+    <label><input type="checkbox" id="sReactOn"> <b>반응 보정</b></label> <span style="color:#6b7280">(기본 꺼짐)</span> — 켜면 재생 중 멈출 때, 보고 누르기까지 걸린 만큼 살짝 되감아 본 순간에 메모가 찍힙니다. 2배속 이상으로 빨리 볼 때 유용합니다.<br>
+    <span id="sRtWrap" style="display:none">배속별 되감기(초)<br><span id="sRt"></span><br></span>
     <input type="hidden" id="sReact">
     FPS <input type="number" id="sFps" step="1" min="1" max="120"> &nbsp;
     <label><input type="checkbox" id="sResume"> 저장 후 이어서 재생</label> &nbsp; 검수자 이름 <input id="sName" maxlength="20" style="width:90px">
@@ -386,7 +387,7 @@ const set=Object.assign({react:0.35,fps:30,resume:true},JSON.parse(localStorage.
 /* 배속별 반응 보정(영상 초). 체감 테스트: 0.35×배속은 1.5~2배속에서 덜 당기고 4배속에선 너무 당김 */
 const RT_SPEEDS=[1,1.5,2,3,4];
 if(!set.rt)set.rt={1:set.react,1.5:0.6,2:0.8,3:1.0,4:1.15};
-function backFor(r){const t=RT_SPEEDS.map(k=>[k,+set.rt[k]||0]);
+function backFor(r){if(!set.reactOn)return 0;const t=RT_SPEEDS.map(k=>[k,+set.rt[k]||0]);
   if(r<=1)return t[0][1]*r;
   for(let i=1;i<t.length;i++){if(r<=t[i][0]){const [a,ya]=t[i-1],[b,yb]=t[i];return ya+(yb-ya)*(r-a)/(b-a)}}
   const [a,ya]=t[t.length-2],[b,yb]=t[t.length-1];return yb+(yb-ya)/(b-a)*(r-b)}
@@ -976,11 +977,11 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-x]
 addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))$('#menu').classList.remove('open')});
 
 /* ---------- 도움말·설정 ---------- */
-function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="number" class="rt" data-k="${k}" step="0.05" min="0" max="3" value="${set.rt[k]}" style="width:52px;padding:2px 4px"> 초`).join(' &nbsp;');$('#sFps').value=set.fps;$('#sResume').checked=set.resume;$('#sName').value=set.name||'';$('#help').classList.add('open')}
-function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
+function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="number" class="rt" data-k="${k}" step="0.05" min="0" max="3" value="${set.rt[k]}" style="width:52px;padding:2px 4px"> 초`).join(' &nbsp;');$('#sReactOn').checked=!!set.reactOn;$('#sRtWrap').style.display=set.reactOn?'':'none';$('#sFps').value=set.fps;$('#sResume').checked=set.resume;$('#sName').value=set.name||'';$('#help').classList.add('open')}
+function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v45';$('#appVer').textContent=APP_VER;
+const APP_VER='v46';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1073,5 +1074,10 @@ $('#bTheme').onclick=()=>{const o=['auto','light','dark'],c=localStorage.getItem
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>(()=>{const b=document.getElementById('bInstall');let d=null;
+document.getElementById('sReactOn').addEventListener('change',e=>{document.getElementById('sRtWrap').style.display=e.target.checked?'':'none'});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();d=e;if(!matchMedia('(display-mode: standalone)').matches)b.hidden=false});
+b.addEventListener('click',async()=>{if(!d)return;d.prompt();const r=await d.userChoice;if(r.outcome==='accepted')b.hidden=true;d=null});
+window.addEventListener('appinstalled',()=>{b.hidden=true;d=null});})()</script>
 </body>
 </html>
