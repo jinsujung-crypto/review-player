@@ -75,7 +75,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;displa
 .box.drawing{background:rgba(239,68,68,.08)}
 .dragover #stage.empty,.dragover #stage.empty #drop{background:#86efac}
 .bub .tx{white-space:pre-wrap;word-break:break-all}
-.bub textarea{width:100%;border:0;outline:0;resize:none;font:inherit;padding:0;min-height:38px}
+.bub:has(textarea){width:300px}
+.bub textarea{width:100%;border:0;outline:0;resize:none;font:inherit;padding:0;min-height:88px}
 .bub .hint{font-size:11px;color:#9ca3af;margin-top:2px}
 .bub.view{pointer-events:none;opacity:.96}
 .bub .jog{display:flex;align-items:center;gap:4px;margin-top:6px;user-select:none;-webkit-user-select:none}
@@ -703,9 +704,9 @@ function placeDot(n,W,H,edit){
   const dx=n.box?n.box.x*W:px,dy=n.box?n.box.y*H:py;
   if(hasPos){const d=document.createElement('div');d.className='dot';d.textContent=numOf(n);d.style.left=dx+'px';d.style.top=dy+'px';if(!edit)d.dataset.id=n.id;ov.appendChild(d)}
   const b=document.createElement('div');b.className='bub'+(edit?'':' view');
-  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span><small><b>Enter 저장</b> · Esc 저장 안 하고 닫기(다시 재생) · 다이얼=프레임 · '+MODK+'+←→ 3초</small></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
+  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
   if(edit){
-    const ta=document.createElement('textarea');ta.value=n.text||'';ta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';ta.rows=2;
+    const ta=document.createElement('textarea');ta.value=n.text||'';ta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';ta.rows=4;
     let pend=false;const fin=()=>{if(pend){pend=false;setTimeout(()=>{if(editing)closeEdit(true)},0)}};
     ta.addEventListener('compositionend',fin);
     ta.addEventListener('keyup',e=>{if(e.key==='Enter')fin()});
@@ -981,7 +982,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v47';$('#appVer').textContent=APP_VER;
+const APP_VER='v48';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
