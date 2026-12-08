@@ -304,7 +304,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <p>클릭하면 영상이 멈추고 말풍선이 뜹니다. <kbd>Enter</kbd> 저장 후 다시 재생 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 줄바꿈 · <kbd>Esc</kbd> 취소.</p>
 <div class="tip"><b>처음 한 번은 클릭 = 재생입니다.</b> 영상을 열고 아직 재생 전이면 화면 클릭은 재생만 합니다(썸네일의 재생 버튼을 눌러도 메모가 생기지 않게). 재생이 시작된 뒤부터 클릭하면 메모가 남습니다.</div>
 <div class="tip"><b>늦게 눌러도 괜찮습니다.</b> 보고 손이 가기까지의 시간만큼 앞으로 당겨 찍습니다(1배속 0.35초, 2배속 0.8초, 4배속 1.15초). 멈춘 상태에서 클릭하면 그 프레임 그대로 찍힙니다. 값은 <kbd>?</kbd> 설정에서 바꿀 수 있습니다.</div>
-<div class="tip"><b>찍은 시점이 살짝 어긋났으면</b> 메모 창 아래 <b>다이얼</b>을 좌우로 끌거나 휠을 굴리세요. <b>‹ ›</b>는 1프레임, <b>« »</b>는 10프레임씩 움직이고(누르고 있으면 계속), 글을 쓰는 중에도 <kbd>⌥</kbd>/<kbd>Alt</kbd> + <kbd>,</kbd> <kbd>.</kbd>로 됩니다. Esc로 취소하면 원래 시점으로 돌아갑니다.</div>
+<div class="tip"><b>찍은 시점이 살짝 어긋났으면</b> 메모 창 아래 <b>다이얼</b>을 좌우로 끌거나 휠을 굴리세요. <b>‹ ›</b>는 1프레임, <b>« »</b>는 10프레임씩 움직이고(누르고 있으면 계속), 글을 쓰는 중에도 <kbd>⌥</kbd>/<kbd>Alt</kbd> + <kbd>,</kbd> <kbd>.</kbd>로 됩니다. 크게 옮길 땐 <kbd>Ctrl</kbd> + <kbd>←</kbd> <kbd>→</kbd>로 3초씩(그냥 화살표는 글자 사이 이동). Esc로 취소하면 원래 시점으로 돌아갑니다.</div>
 <div class="warn">글 없이 표시만 하는 건 피하세요. "색", "글자", "타이밍"처럼 한 단어만 써도 고치는 사람이 훨씬 빨리 알아봅니다.</div>
 
 <h4 id="g3"><span>3</span>유튜브 링크로 검수하기</h4>
@@ -702,11 +702,11 @@ function jogBy(fr,b){
   editing.jog=(editing.jog||0)+fr;
   const sp=b.querySelector('.h span');if(sp)sp.textContent=tcShort(t)+(n.x!=null?'':' · 글 메모');
   const d=b.querySelector('.dial');if(d){const x=(editing.jog*6)+'px';d.style.backgroundPosition=x+' 50%,'+x+' 50%'}
-  const o=b.querySelector('.off');if(o){const j=Math.round((n.t-editing.origT)*set.fps);o.textContent=(j>0?'+':'')+j+'f'}
+  const o=b.querySelector('.off');if(o){const j=Math.round((n.t-editing.origT)*set.fps);const F=Math.round(set.fps),a=Math.abs(j),sg=j>0?'+':j<0?'−':'';o.textContent=a>=F?sg+Math.floor(a/F)+'s'+(a%F?' '+a%F+'f':''):sg+a+'f'}
 }
 function makeJog(b){
   const jg=document.createElement('div');jg.className='jog';
-  jg.innerHTML='<button data-d="-10" title="10프레임 뒤">«</button><button data-d="-1" title="1프레임 뒤 (⌥/Alt + ,)">‹</button><div class="dial" title="좌우로 끌거나 휠을 굴려 프레임 조정"></div><button data-d="1" title="1프레임 앞 (⌥/Alt + .)">›</button><button data-d="10" title="10프레임 앞">»</button><span class="off">0f</span>';
+  jg.innerHTML='<button data-d="-10" title="10프레임 뒤">«</button><button data-d="-1" title="1프레임 뒤 (⌥/Alt + ,)">‹</button><div class="dial" title="좌우로 끌거나 휠을 굴려 프레임 조정 · Ctrl+←/→ = 3초"></div><button data-d="1" title="1프레임 앞 (⌥/Alt + .)">›</button><button data-d="10" title="10프레임 앞">»</button><span class="off">0f</span>';
   let rep=null;const stop=()=>{clearTimeout(rep);clearInterval(rep);rep=null};
   jg.querySelectorAll('button').forEach(bt=>{const d=+bt.dataset.d;
     bt.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();jogBy(d,b);rep=setTimeout(()=>{rep=setInterval(()=>jogBy(d,b),70)},380)});
@@ -725,7 +725,7 @@ function placeDot(n,W,H,edit){
   const dx=n.box?n.box.x*W:px,dy=n.box?n.box.y*H:py;
   if(hasPos){const d=document.createElement('div');d.className='dot';d.textContent=numOf(n);d.style.left=dx+'px';d.style.top=dy+'px';if(!edit)d.dataset.id=n.id;ov.appendChild(d)}
   const b=document.createElement('div');b.className='bub'+(edit?'':' view');
-  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span><small><b>Enter 저장</b> · Esc 저장 안 하고 닫기(다시 재생) · 아래 다이얼로 프레임 조정</small></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
+  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span><small><b>Enter 저장</b> · Esc 저장 안 하고 닫기(다시 재생) · 다이얼=프레임 · Ctrl+←→ 3초</small></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
   if(edit){
     const ta=document.createElement('textarea');ta.value=n.text||'';ta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';ta.rows=2;
     let pend=false;const fin=()=>{if(pend){pend=false;setTimeout(()=>{if(editing)closeEdit(true)},0)}};
@@ -734,6 +734,7 @@ function placeDot(n,W,H,edit){
     ta.addEventListener('keydown',e=>{
       if((e.isComposing||e.keyCode===229)&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closeEdit(false);return}
       if(e.isComposing||e.keyCode===229){if((e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')&&!e.shiftKey){e.preventDefault();pend=true}e.stopPropagation();return}
+      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();e.stopPropagation();jogBy((e.key==='ArrowLeft'?-3:3)*Math.round(set.fps),b);return}/* Ctrl+←→ = 3초 */
       if(e.altKey&&(e.code==='Comma'||e.code==='Period')){e.preventDefault();e.stopPropagation();jogBy(e.code==='Comma'?-1:1,b);return}
       if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();closeEdit(true)}
       else if(e.key==='Escape'){e.preventDefault();closeEdit(false)}
@@ -1002,7 +1003,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v40';$('#appVer').textContent=APP_VER;
+const APP_VER='v41';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
