@@ -80,6 +80,15 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;displa
 #compose.bub{position:static;width:auto;min-width:0;max-width:none;box-shadow:none;border-radius:0;border-top:1px solid var(--line);padding:10px 12px 12px;flex:none}
 #compose textarea{display:block;min-height:76px;max-height:160px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-sizing:border-box;background:#fff;overflow:auto}
 #compose textarea:focus{border-color:var(--red)}
+#compose .refs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#compose .refs:empty{display:none}
+.rf{position:relative;width:64px;height:48px;border-radius:6px;overflow:hidden;background:#e5e7eb;flex:none;cursor:zoom-in}
+.rf img{width:100%;height:100%;object-fit:cover;display:block}
+.rf .rx{position:absolute;right:2px;top:2px;width:16px;height:16px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:11px;line-height:16px;padding:0;cursor:pointer}
+#compose .att{font-size:11px;color:var(--sub);margin-top:5px}
+.dragover #compose{outline:2px dashed var(--red);outline-offset:-4px}
+.item .refs{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}.item .refs .rf{width:44px;height:33px}
+.item .refs .lb{font-size:10px;color:#4f46e5;background:#eef2ff;border-radius:4px;padding:1px 5px;align-self:center}
+#lbx{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out}#lbx.open{display:flex}#lbx img{max-width:92vw;max-height:92vh;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #compose:not(.on) .h span{color:var(--sub);font-weight:600}
 #compose:not(.on) .jog{opacity:.45;pointer-events:none}
 [data-theme=dark] #compose textarea{background:#14171d}
@@ -276,7 +285,8 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <aside id="right">
     <div id="rhead">메모 <span id="cnt">0</span>개</div>
     <div id="list"><div id="empty">재생 중에 화면을 클릭하면, 그 시점과 위치에 메모가 남습니다. 멈추지 않아도 됩니다.<br>Enter 저장 · Esc 취소 · 저장하면 하던 곳부터 다시 재생됩니다.</div></div>
-    <div id="compose" class="bub"><div class="h"><span>메모 쓰기</span></div><textarea id="cta" rows="3" placeholder="화면을 클릭하거나, 여기에 바로 쓰면 지금 시점에 메모가 남습니다"></textarea></div>
+    <div id="compose" class="bub"><div class="h"><span>메모 쓰기</span></div><div class="refs"></div><textarea id="cta" rows="3" placeholder="화면을 클릭하거나, 여기에 바로 쓰면 지금 시점에 메모가 남습니다"></textarea><div class="att">이미지 끌어다 놓기 · 붙여 넣기 = 레퍼런스 첨부</div></div>
+<div id="lbx"><img></div>
   </aside>
 </main>
 <div id="toast"></div>
@@ -548,6 +558,9 @@ addEventListener('drop',e=>{
   const jf=fs.find(f=>/\.(json|html?)$/i.test(f.name));
   if(vf)openVideo(vf);
   if(jf){if(/\.html?$/i.test(jf.name)&&hp.length){Promise.all(hp).then(hs=>{pendH=hs.find(h=>h&&h.kind==='file'&&h.name===jf.name)||null;openProject(jf)})}else openProject(jf)}
+  const imf=fs.filter(f=>f.type.startsWith('image/'));
+  if(!vf&&!jf&&imf.length){addRefs(imf);return}
+  if(!vf&&!jf&&/<img/i.test(e.dataTransfer.getData('text/html')||'')){toast('웹 이미지는 끌어오기가 막혀 있어요 — 우클릭 → 이미지 복사 후 붙여 넣기(⌘V·Ctrl+V) 하세요');return}
   if(!vf&&!jf){const s=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(/youtu/.test(s)&&ytId(s))openYouTube(s);else toast('영상 파일이나 검수 저장 파일(.html/.json)만 놓을 수 있습니다')}
 });
 
@@ -626,7 +639,7 @@ function startNote({x=null,y=null,id=null,box=null,t0=null,rate=null,wasPlaying=
   let n;
   if(id){n=notes.find(k=>k.id===id);if(!n)return}
   else n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Math.max(0,base-back),x,y,box,text:'',thumb:null,by:set.name||null};
-  editing={n,isNew:!id,resumeAt:base,wasPlaying:playing,origT:n.t};
+  editing={n,isNew:!id,resumeAt:base,wasPlaying:playing,origT:n.t,refs:[...(n.refs||[])]};
   v.pause();
   if(Math.abs(v.currentTime-n.t)>0.02)v.currentTime=n.t;
   drawOverlay();openCompose();
@@ -637,8 +650,9 @@ function closeEdit(save){
   const text=ta?ta.value.trim():'';
   editing=null;resetCompose();
   if(!save&&!e.isNew)e.n.t=e.origT;
-  if(save&&(text||e.isNew)){
-    e.n.text=text;
+  const refCh=JSON.stringify(e.refs)!==JSON.stringify(e.n.refs||[]);
+  if(save&&(text||e.isNew||refCh)){
+    e.n.text=text;e.n.refs=e.refs.length?e.refs:null;
     if(e.isNew)notes.push(e.n);
     sortNotes();persist();makeThumb(e.n);curId=e.n.id;
   }else if(save&&!text&&!e.isNew){/* 빈칸으로 저장하면 그대로 둠 */}
@@ -732,12 +746,12 @@ function openCompose(){
   if(!editing)return;const n=editing.n;
   cmp.classList.add('on');
   cmp.querySelector('.h span').textContent=(n.x!=null?numOf(n)+'번 · ':'')+tcShort(n.t)+(n.x!=null?'':' · 글 메모');
-  cta.value=n.text||'';cta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';
+  drawRefs();cta.value=n.text||'';cta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';
   const o=cmp.querySelector('.off');if(o)o.textContent='0f';
   setTimeout(()=>{cta.focus();cta.setSelectionRange(cta.value.length,cta.value.length)},0);
 }
 function resetCompose(){
-  cmp.classList.remove('on');cmp.querySelector('.h span').textContent='메모 쓰기';
+  cmp.classList.remove('on');cmp.querySelector('.h span').textContent='메모 쓰기';cmp.querySelector('.refs').innerHTML='';
   cta.value='';cta.placeholder='화면을 클릭하거나, 여기에 바로 쓰면 지금 시점에 메모가 남습니다';
   const o=cmp.querySelector('.off');if(o)o.textContent='0f';
   if(document.activeElement===cta)cta.blur();
@@ -759,6 +773,31 @@ cta.addEventListener('keydown',e=>{
   e.stopPropagation();
 });}
 
+/* ---------- 레퍼런스 이미지 첨부 (끌어다 놓기 · 붙여 넣기) ---------- */
+const MAXREF=4;
+function shrinkImg(f){return new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.82))};
+  im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u})}
+async function addRefs(files){
+  files=files.filter(f=>f&&f.type&&f.type.startsWith('image/'));if(!files.length)return false;
+  if(!file){toast('영상을 먼저 열어 주세요');return true}
+  if(!editing)startNote({});if(!editing)return true;
+  let added=0;for(const f of files){if(editing.refs.length>=MAXREF){toast('레퍼런스는 메모 하나에 '+MAXREF+'장까지입니다');break}const d=await shrinkImg(f);if(d&&editing){editing.refs.push(d);added++}}
+  drawRefs();if(added)toast('레퍼런스 '+added+'장 첨부 — 설명을 쓰고 Enter');setTimeout(()=>cta.focus(),0);return true;
+}
+function drawRefs(){const R=cmp.querySelector('.refs');if(!editing){R.innerHTML='';return}
+  R.innerHTML=editing.refs.map((d,i)=>'<div class="rf" data-i="'+i+'"><img src="'+d+'"><button class="rx" title="첨부 빼기">×</button></div>').join('')}
+cmp.querySelector('.refs').addEventListener('mousedown',e=>{const r=e.target.closest('.rf');if(!r||!editing)return;e.preventDefault();
+  if(e.target.classList.contains('rx')){editing.refs.splice(+r.dataset.i,1);drawRefs()}else showLbx(editing.refs[+r.dataset.i]);cta.focus()});
+cta.addEventListener('paste',e=>{const fs=[...(e.clipboardData?e.clipboardData.items:[])].filter(it=>it.kind==='file'&&it.type.startsWith('image/')).map(it=>it.getAsFile());
+  if(fs.length){e.preventDefault();addRefs(fs)}});
+addEventListener('paste',e=>{if(e.target===cta)return;const tag=(e.target.tagName||'');if(tag==='TEXTAREA'||tag==='INPUT')return;
+  const fs=[...(e.clipboardData?e.clipboardData.items:[])].filter(it=>it.kind==='file'&&it.type.startsWith('image/')).map(it=>it.getAsFile());
+  if(fs.length){e.preventDefault();e.stopImmediatePropagation();addRefs(fs)}},true);
+function showLbx(d){if(!d)return;$('#lbx img').src=d;$('#lbx').classList.add('open')}
+$('#lbx').onclick=()=>$('#lbx').classList.remove('open');
+
 /* ---------- 목록 ---------- */
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function savedSessions(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith('wf:')||k==='wf:set')continue;try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.notes&&d.notes.length)out.push({name:k.slice(3).replace(/:\d+$/,''),n:d.notes.length,at:d.at||''})}catch(e){}}return out}
@@ -769,13 +808,14 @@ function render(){
   if(!notes.length){L.innerHTML='<div id="empty">재생 중에 화면을 클릭하면, 그 시점과 위치에 메모가 남습니다. 멈추지 않아도 됩니다.<br>Enter 저장 · Esc 취소 · 저장하면 하던 곳부터 다시 재생됩니다.'+(file?'':(()=>{const ss=savedSessions();return ss.length?'<div style="margin-top:14px;padding:10px;border:1px solid #e5e7eb;border-radius:8px;color:#374151"><b>이 PC에 남은 검수</b><br>'+ss.map(x=>esc(x.name)+' · 메모 '+x.n+'개 · '+x.at).join('<br>')+'<br><span style="color:#6b7280">같은 영상 파일을 다시 불러오면 이어서 보입니다.</span></div>':''})())+'</div>'}
   else L.innerHTML=notes.map((n,i)=>`<div class="item${n.id===curId?' cur':''}" data-id="${n.id}">
     ${n.thumb?`<img src="${n.thumb}">`:'<div class="ph">'+(n.x==null?'글 메모':file&&file.yt?'캡처 없음<br>(유튜브)':'…')+'</div>'}
-    <div class="meta"><div class="row"><span class="num${n.x==null?' txt':''}">${i+1}</span><span class="t">${tcShort(n.t)}</span>${n.by?`<span class="by">${esc(n.by)}</span>`:''}</div><div class="body">${n.text?esc(n.text):'<span style="color:#9ca3af">(표시만)</span>'}</div></div>
+    <div class="meta"><div class="row"><span class="num${n.x==null?' txt':''}">${i+1}</span><span class="t">${tcShort(n.t)}</span>${n.by?`<span class="by">${esc(n.by)}</span>`:''}</div><div class="body">${n.text?esc(n.text):(n.refs&&n.refs.length?'':'<span style="color:#9ca3af">(표시만)</span>')}</div>${n.refs&&n.refs.length?'<div class="refs"><span class="lb">레퍼런스</span>'+n.refs.map((d,j)=>'<div class="rf" data-r="'+j+'"><img src="'+d+'"></div>').join('')+'</div>':''}</div>
     <button class="x" title="삭제">×</button></div>`).join('');
   $('#ticks').innerHTML=dur?notes.map(n=>`<div class="tick" style="left:${n.t/dur*100}%"></div>`).join(''):'';
   drawOverlay();
 }
 $('#list').addEventListener('click',e=>{
   const it=e.target.closest('.item');if(!it)return;const id=it.dataset.id;
+  const rf=e.target.closest('.rf');if(rf){const n=notes.find(k=>k.id===id);if(n&&n.refs)showLbx(n.refs[+rf.dataset.r]);return}
   if(e.target.classList.contains('x')){
     const n=notes.find(k=>k.id===id);
     notes=notes.filter(k=>k.id!==id);persist();render();
@@ -864,6 +904,7 @@ function projectObj(withThumb){
       x:n.x==null?null:+n.x.toFixed(4),y:n.y==null?null:+n.y.toFixed(4),by:n.by||null};
       if(n.x!=null&&v.videoWidth)o.px=[Math.round(n.x*v.videoWidth),Math.round(n.y*v.videoHeight)];
       if(n.box){o.box={x:n.box.x,y:n.box.y,w:n.box.w,h:n.box.h};if(v.videoWidth)o.box_px=[Math.round(n.box.x*v.videoWidth),Math.round(n.box.y*v.videoHeight),Math.round(n.box.w*v.videoWidth),Math.round(n.box.h*v.videoHeight)]}
+      if(n.refs&&n.refs.length){if(withThumb)o.refs=n.refs;else o.ref_images=n.refs.length}
       if(withThumb)o.thumb=n.thumb||null;return o})};
 }
 function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -927,7 +968,7 @@ function openProject(f){
     if(fh){saveH=fh;if(key)idbSet(key,fh)}
     const loaded=arr.map(o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
       t:typeof o.t==='number'?o.t:parseTc(o.tc||'0'),text:o.text||'',
-      x:o.x==null?null:+o.x,y:o.y==null?null:+o.y,box:o.box||null,thumb:o.thumb||null,by:o.by||null,ext:true}));
+      x:o.x==null?null:+o.x,y:o.y==null?null:+o.y,box:o.box||null,thumb:o.thumb||null,refs:Array.isArray(o.refs)&&o.refs.length?o.refs:null,by:o.by||null,ext:true}));
     loaded.forEach((n,i)=>{if(!n.thumb&&thumbs[i])n.thumb=thumbs[i]});
     const same=(a,b)=>Math.abs(a.t-b.t)<0.05&&(a.text||'')===(b.text||'');
     const fresh=loaded.filter(o=>!notes.some(k=>same(k,o)));
@@ -962,25 +1003,25 @@ function playerHtml(){
 function loadEmbedded(){
   if(!EMBED)return;let d;try{d=JSON.parse(EMBED.textContent)}catch(x){return}
   const arr=(d.notes||[]).map(o=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:typeof o.t==='number'?o.t:parseTc(o.tc||'0'),text:o.text||'',
-    x:o.x==null?null:+o.x,y:o.y==null?null:+o.y,box:o.box||null,thumb:o.thumb||null,by:o.by||null,ext:true}));
+    x:o.x==null?null:+o.x,y:o.y==null?null:+o.y,box:o.box||null,thumb:o.thumb||null,refs:Array.isArray(o.refs)&&o.refs.length?o.refs:null,by:o.by||null,ext:true}));
   if(d.youtube){if(typeof d.youtube_vertical==='boolean')localStorage.setItem('wf:ytv:'+d.youtube,d.youtube_vertical?'1':'0');
     notes=[];if(openYouTube(d.youtube,+d.position||0)){notes=arr;sortNotes();persist(true);dirty=false;fileAt='(이 파일)';showSaved();render();toast('검수 프로젝트를 열었습니다 — 메모 '+arr.length+'개');return}}
   notes=arr;sortNotes();if(d.video_file)expected={name:d.video_file,size:d.video_bytes||0,dur:d.duration||0,yt:d.youtube||null,vert:!!d.youtube_vertical,pos:+d.position||0};
   dirty=false;fileAt='(이 파일)';showSaved();showNeed();render();
 }
 function needNotes(){if(!notes.length){toast('메모가 없습니다');return false}return true}
-function kakaoText(){return '['+baseName()+'] 검수 메모 '+notes.length+'개\n'+(file&&file.yt?'영상: '+shareLink()+'\n':'')+notes.map((n,i)=>(i+1)+'. '+tcShort(n.t)+' '+by(n)+(n.text||'(화면에 표시만 함 — 위치는 HTML 리포트 참고)').replace(/\n/g,' / ')).join('\n')}
+function kakaoText(){return '['+baseName()+'] 검수 메모 '+notes.length+'개\n'+(file&&file.yt?'영상: '+shareLink()+'\n':'')+notes.map((n,i)=>(i+1)+'. '+tcShort(n.t)+' '+by(n)+(n.text||'(화면에 표시만 함 — 위치는 HTML 리포트 참고)').replace(/\n/g,' / ')+(n.refs&&n.refs.length?' [레퍼런스 '+n.refs.length+'장 — HTML 리포트 참고]':'')).join('\n')}
 function notionText(){return '## '+baseName()+' 검수 ('+notes.length+'개)\n\n'+notes.map((n,i)=>'- [ ] **'+tcShort(n.t)+'** '+by(n)+n.text.replace(/\n/g,' / ')+(n.x!=null?'  _(화면 '+Math.round(n.x*100)+'%, '+Math.round(n.y*100)+'%)_':'')).join('\n')}
 function aiText(){
-  return '아래는 영상 검수 메모입니다. tc=분:초.백분의1초, timecode=HH:MM:SS:FF('+set.fps+'fps), x·y=화면 왼쪽 위 기준 비율(0~1, 박스면 박스 중심), box=네모 범위(x,y,w,h 비율), px·box_px=원본 해상도 픽셀 좌표, text가 빈 것은 "여기를 봐라" 표시만 한 것입니다. 각 메모를 그 시점·그 위치의 지시로 처리해 주세요.\n\n'+JSON.stringify(projectObj(false),null,2);
+  return '아래는 영상 검수 메모입니다. tc=분:초.백분의1초, timecode=HH:MM:SS:FF('+set.fps+'fps), x·y=화면 왼쪽 위 기준 비율(0~1, 박스면 박스 중심), box=네모 범위(x,y,w,h 비율), px·box_px=원본 해상도 픽셀 좌표, text가 빈 것은 "여기를 봐라" 표시만 한 것입니다. ref_images=검수자가 첨부한 레퍼런스 이미지 장수(이미지는 HTML 리포트에 있음). 각 메모를 그 시점·그 위치의 지시로 처리해 주세요.\n\n'+JSON.stringify(projectObj(false),null,2);
 }
 function reportHtml(){const VT=!!(file&&file.yt&&Y.vert);
-  const rows=notes.map((n,i)=>`<tr><td class="n">${i+1}</td><td class="im">${n.thumb?`<img src="${n.thumb}">`:n.x!=null?`${VT?'<div style="aspect-ratio:16/9;background:#000;border-radius:6px;display:flex;justify-content:center">':''}<div style="position:relative;${VT?'height:100%;aspect-ratio:9/16':'aspect-ratio:16/9;border-radius:6px'};background:#1f2937">${n.box?`<div style="position:absolute;left:${n.box.x*100}%;top:${n.box.y*100}%;width:${n.box.w*100}%;height:${n.box.h*100}%;border:2px solid #ef4444"></div>`:`<div style="position:absolute;left:${n.x*100}%;top:${n.y*100}%;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #ef4444;background:#fff"></div>`}</div>${VT?'</div>':''}`:''}</td><td><div class="t">${file&&file.yt?`<a href="https://youtu.be/${file.yt}?t=${Math.floor(n.t)}" target="_blank" style="color:inherit">${tcShort(n.t)} ↗</a>`:tcShort(n.t)} <span>${tcFr(n.t)}</span>${n.by?` <em>${esc(n.by)}</em>`:''}</div><div class="b">${esc(n.text).replace(/\n/g,'<br>')}</div>${n.x!=null?`<div class="p">화면 위치 ${Math.round(n.x*100)}%, ${Math.round(n.y*100)}%</div>`:''}</td></tr>`).join('');
+  const rows=notes.map((n,i)=>`<tr><td class="n">${i+1}</td><td class="im">${n.thumb?`<img src="${n.thumb}">`:n.x!=null?`${VT?'<div style="aspect-ratio:16/9;background:#000;border-radius:6px;display:flex;justify-content:center">':''}<div style="position:relative;${VT?'height:100%;aspect-ratio:9/16':'aspect-ratio:16/9;border-radius:6px'};background:#1f2937">${n.box?`<div style="position:absolute;left:${n.box.x*100}%;top:${n.box.y*100}%;width:${n.box.w*100}%;height:${n.box.h*100}%;border:2px solid #ef4444"></div>`:`<div style="position:absolute;left:${n.x*100}%;top:${n.y*100}%;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #ef4444;background:#fff"></div>`}</div>${VT?'</div>':''}`:''}</td><td><div class="t">${file&&file.yt?`<a href="https://youtu.be/${file.yt}?t=${Math.floor(n.t)}" target="_blank" style="color:inherit">${tcShort(n.t)} ↗</a>`:tcShort(n.t)} <span>${tcFr(n.t)}</span>${n.by?` <em>${esc(n.by)}</em>`:''}</div><div class="b">${esc(n.text).replace(/\n/g,'<br>')}</div>${n.refs&&n.refs.length?'<div class="rr"><div class="rl">레퍼런스 '+n.refs.length+'장</div>'+n.refs.map(d=>'<img src="'+d+'">').join('')+'</div>':''}${n.x!=null?`<div class="p">화면 위치 ${Math.round(n.x*100)}%, ${Math.round(n.y*100)}%</div>`:''}</td></tr>`).join('');
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(baseName())} 검수</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b6cf9%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238b5cf6%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22hl%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%22.35%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22w%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e6e9f2%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22co%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff8a9b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e11d48%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22vi%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237c6cf6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235b3fd9%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22s%22%20x%3D%22-30%25%22%20y%3D%22-30%25%22%20width%3D%22160%25%22%20height%3D%22160%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2212%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%231e1048%22%20flood-opacity%3D%22.35%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22bs%22%20x%3D%22-20%25%22%20y%3D%22-20%25%22%20width%3D%22140%25%22%20height%3D%22140%25%22%3E%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2214%22%20stdDeviation%3D%2214%22%20flood-color%3D%22%23000%22%20flood-opacity%3D%22.3%22%2F%3E%3C%2Ffilter%3E%3CclipPath%20id%3D%22c%22%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cg%20filter%3D%22url%28%23bs%29%22%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22url%28%23hl%29%22%2F%3E%3Cpath%20d%3D%22M140%2024h232c64%200%20116%2052%20116%20116v232c0%2064-52%20116-116%20116H140c-64%200-116-52-116-116V140C24%2076%2076%2024%20140%2024z%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.3%22%20stroke-width%3D%223%22%2F%3E%3Cg%20filter%3D%22url%28%23s%29%22%3E%3Crect%20x%3D%2292%22%20y%3D%22120%22%20width%3D%22328%22%20height%3D%22210%22%20rx%3D%2234%22%20fill%3D%22url%28%23w%29%22%2F%3E%3C%2Fg%3E%3Cpath%20transform%3D%22translate%28-8%200%29%22%20d%3D%22M232%20182c0-10%2011-16%2019-11l70%2043c8%205%208%2017%200%2022l-70%2043c-8%205-19-1-19-11z%22%20fill%3D%22url%28%23vi%29%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22374%22%20width%3D%22328%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23fff%22%20opacity%3D%22.28%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%22374%22%20width%3D%22196%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%23fff%22%2F%3E%3Cg%20filter%3D%22url%28%23s%29%22%3E%3Cpath%20d%3D%22M318%20300c-24%200-42%2018-42%2041%200%2030%2042%2066%2042%2066s42-36%2042-66c0-23-18-41-42-41z%22%20fill%3D%22url%28%23co%29%22%2F%3E%3Ccircle%20cx%3D%22318%22%20cy%3D%22340%22%20r%3D%2214%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><style>
 body{font-family:"Pretendard","Apple SD Gothic Neo",sans-serif;margin:32px;color:#111}h1{font-size:20px;margin:0 0 4px}.s{color:#6b7280;font-size:13px;margin-bottom:20px}
 table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5e7eb;padding:12px 10px;vertical-align:top}
 .n{width:28px;font-weight:700;color:#ef4444}.im{width:330px}img{width:320px;border-radius:6px;display:block}.t{font-weight:700;font-size:15px}.t span{color:#9ca3af;font-weight:400;font-size:12px;margin-left:6px}.t em{font-style:normal;font-size:12px;color:#4f46e5;background:#eef2ff;border-radius:4px;padding:1px 6px;margin-left:6px}.b{margin-top:6px;font-size:14px;line-height:1.5}.p{margin-top:6px;color:#9ca3af;font-size:12px}
-tr{page-break-inside:avoid}.f{margin-top:24px;color:#9ca3af;font-size:12px}@media print{.f{display:none}}</style></head><body><h1>${esc(baseName())} 검수 메모 ${notes.length}개</h1><div class="s">${esc(file?file.name:'')} · ${tcShort(dur)} · ${new Date().toLocaleString('ko-KR')}${(()=>{const r=[...new Set(notes.map(n=>n.by).filter(Boolean))];return r.length?' · 검수자 '+esc(r.join(', ')):''})()}</div><table>${rows}</table><div class="f">이어서 검수하려면: 검수플레이어.html을 크롬·엣지로 열고, 이 파일과 영상(${esc(file?file.name:'')})을 함께 끌어다 놓으세요.</div><script type="application/json" id="wf-project">${JSON.stringify(projectObj(false)).replace(/</g,'\\u003c')}<\/script></body></html>`;
+tr{page-break-inside:avoid}.rr{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}.rr .rl{width:100%;font-size:12px;color:#4f46e5;font-weight:600}.rr img{width:150px;border-radius:6px;border:1px solid #e5e7eb}.f{margin-top:24px;color:#9ca3af;font-size:12px}@media print{.f{display:none}}</style></head><body><h1>${esc(baseName())} 검수 메모 ${notes.length}개</h1><div class="s">${esc(file?file.name:'')} · ${tcShort(dur)} · ${new Date().toLocaleString('ko-KR')}${(()=>{const r=[...new Set(notes.map(n=>n.by).filter(Boolean))];return r.length?' · 검수자 '+esc(r.join(', ')):''})()}</div><table>${rows}</table><div class="f">이어서 검수하려면: 검수플레이어.html을 크롬·엣지로 열고, 이 파일과 영상(${esc(file?file.name:'')})을 함께 끌어다 놓으세요.</div><script type="application/json" id="wf-project">${JSON.stringify(projectObj(false)).replace(/</g,'\\u003c')}<\/script></body></html>`;
 }
 async function doExport(kind){
   $('#menu').classList.remove('open');
@@ -1005,7 +1046,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v49';$('#appVer').textContent=APP_VER;
+const APP_VER='v50';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
