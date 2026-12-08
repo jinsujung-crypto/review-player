@@ -1047,7 +1047,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v51';$('#appVer').textContent=APP_VER;
+const APP_VER='v52';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1116,7 +1116,7 @@ function assign(code){if(!arm)return;if(code in KFIX){toast(keyLabel(code)+' 키
 $('#kb').addEventListener('click',e=>{const k=e.target.closest('.kc');if(!k||k.classList.contains('fix'))return;const c=k.dataset.c;if(arm)assign(c);else{const a=actOf(c);if(a){arm=a;drawKmap()}}});
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;arm=arm===b.dataset.a?null:b.dataset.a;drawKmap()});
 /* 사용법: 페이지 안 창(파일 따로 없음). 버튼 '사용법' 또는 H(단축키 바꾸기에서 변경 가능) */
-const GUIDE_YT='Qns-W8agWpY';/* 사용법 영상(성우+모션그래픽) 완성되면 유튜브 ID 11자리만 넣으면 '영상으로 보기'가 생김 */
+const GUIDE_YT='K-EUhWS__YE';/* 사용법 영상(성우+모션그래픽) 완성되면 유튜브 ID 11자리만 넣으면 '영상으로 보기'가 생김 */
 function openGuide(){fillKbd();closePick();if(file&&!v.paused)v.pause();$('#gVid').style.display=GUIDE_YT?'':'none';$('#guide').classList.add('open');$('#gbody').scrollTop=0}
 function closeGuide(){$('#guide').classList.remove('open');$('#gYT').innerHTML='';$('#gYT').style.display='none'}
 $('#gVid').onclick=()=>{if(location.protocol==='file:'){window.open('https://youtu.be/'+GUIDE_YT,'_blank');return}const b=$('#gYT');if(b.innerHTML){b.innerHTML='';b.style.display='none';return}b.style.display='block';b.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+GUIDE_YT+'?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe>';$('#gbody').scrollTop=0}
