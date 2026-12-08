@@ -232,7 +232,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <button data-x="link"><b>검수 링크 복사</b><small>유튜브 영상일 때 — 받는 사람은 링크만 누르면 바로 검수</small></button>
       <button data-x="notion"><b>노션으로 내보내기</b><small>복사해서 노션에 붙여 넣기</small></button>
       <button data-x="saveas"><b>다른 이름으로 저장 <kbd>⇧⌘S</kbd> <kbd>Ctrl+Shift+S</kbd></b><small>새 위치·새 이름으로 저장, 이후 ⌘S·Ctrl+S는 그 파일에</small></button>
-      <button data-x="html"><b>HTML 사본 내보내기</b><small>다운로드 폴더에 사본 + 새 탭에 열기</small></button>
+      <button data-x="html"><b>HTML 사본 내보내기 <kbd>Ctrl+M</kbd></b><small>다운로드 폴더에 사본 + 새 탭에 열기</small></button>
       <button data-x="pdf"><b>PDF로 내보내기</b><small>인쇄 창에서 'PDF로 저장'</small></button>
       <hr>
       <button data-x="ai"><b>AI에게 주기 (JSON 복사)</b><small>Claude에 붙여 넣기 — 시간·좌표 포함</small></button>
@@ -372,6 +372,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <tr><td><kbd>Enter</kbd> / <kbd>Shift+Enter</kbd> / <kbd>Esc</kbd></td><td>저장(비워 두면 표시만) / 줄바꿈 / 취소</td></tr>
     <tr><td><span class="mac"><kbd>⌘S</kbd> / </span><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>저장 — 처음엔 위치·이름 지정, 그다음부터는 같은 파일에 바로 덮어쓰기. HTML 한 파일로 보기·보내기·이어하기</td></tr>
     <tr><td><span class="mac"><kbd>⇧⌘S</kbd> / </span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>다른 이름으로 저장 (폴더·파일 이름 고르기)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd> <span class="mac">(맥도 Control)</span></td><td>수정사항 HTML 사본 내보내기 — 다운로드 폴더에 저장 + 새 탭에 열기</td></tr>
     <tr><td>목록 클릭 / 더블클릭</td><td>그 시점으로 이동 / 내용 고치기</td></tr>
     <tr><td><span class="mac"><kbd>⌘Z</kbd> / </span><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>방금 지운 메모 되살리기</td></tr>
   </table>
@@ -389,7 +390,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <h3>단축키 바꾸기<small>오른쪽 아래 기능 버튼(또는 보라색 키)을 누른 뒤 원하는 키를 누르세요 · 이미 쓰는 키면 서로 바뀝니다 · 이 PC에 저장</small></h3>
   <div class="kb" id="kb"></div>
   <div class="acts" id="acts"></div>
-  <div class="foot"><small>고정: Esc 취소 · Enter 메모 저장 · ? 도움말 · ⌘S/Ctrl+S 저장 · ⇧⌘S/Ctrl+Shift+S 다른 이름으로 저장</small><span><button class="btn" id="kReset">기본값으로</button> <button class="btn green" id="kDone">완료</button></span></div>
+  <div class="foot"><small>고정: Esc 취소 · Enter 메모 저장 · ? 도움말 · ⌘S/Ctrl+S 저장 · ⇧⌘S/Ctrl+Shift+S 다른 이름으로 저장 · Ctrl+M 수정사항 HTML 사본</small><span><button class="btn" id="kReset">기본값으로</button> <button class="btn green" id="kDone">완료</button></span></div>
 </div></div>
 <canvas id="cv" width="320" height="180" hidden></canvas>
 <script>
@@ -815,6 +816,7 @@ function nudge(s){if(!file)return;v.currentTime=Math.max(0,Math.min(dur,v.curren
 addEventListener('keydown',e=>{
   if(e.isComposing||e.keyCode===229&&!e.code)return;
   if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'&&!$('#kmap').classList.contains('open')){e.preventDefault();if(editing)closeEdit(true);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();saveHtml(e.shiftKey||e.altKey);return}
+  if(e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyM'&&!$('#kmap').classList.contains('open')){e.preventDefault();e.stopPropagation();if(editing)closeEdit(true);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();doExport('html');return}
   const tag=(e.target.tagName||'');if(tag==='TEXTAREA'||tag==='INPUT')return;
   if($('#kmap').classList.contains('open')){kmapKey(e);return}
   if($('#guide').classList.contains('open')){if(e.code==='Escape'||actOf(e.code)==='guide'){e.preventDefault();closeGuide()}return}
@@ -977,7 +979,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v34';$('#appVer').textContent=APP_VER;
+const APP_VER='v35';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
