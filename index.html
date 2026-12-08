@@ -61,7 +61,7 @@ main{display:grid;grid-template-columns:1fr 340px;height:calc(100% - 56px)}
 #stage{position:relative;flex:1;min-height:0;background:#0b0b0b;border-radius:6px;overflow:hidden;user-select:none}
 #stage.empty{background:#f9fafb;border:1px dashed #d1d5db}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-#ytclip{position:absolute;overflow:hidden;pointer-events:none;display:none;background:#000}#stage.yt #ytclip{display:block}#ytf{position:absolute;left:0;width:100%;border:0;pointer-events:none;background:#000}#stage.ytad #ytclip{z-index:60;pointer-events:auto}#stage.yt video{display:none}#stage.ytad #ytf{pointer-events:auto;z-index:60}#adtag{position:absolute;left:12px;top:12px;z-index:61;background:#f59e0b;color:#111;font:600 13px/1.3 system-ui,sans-serif;padding:6px 10px;border-radius:8px;display:none;pointer-events:none}#stage.ytad #adtag{display:block}
+#ytclip{position:absolute;overflow:hidden;pointer-events:none;display:none;background:#000}#stage.yt #ytclip{display:block}#ytdodge{position:absolute;left:0;width:100%;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;transition:opacity .2s;background:linear-gradient(rgb(153,153,153) 0,rgb(138,138,138) 12.5%,rgb(92,92,92) 25%,rgb(46,46,46) 37.5%,#000 50%)}#stage.ytpz:not(.ytad) #ytdodge{opacity:1}#ytf{position:absolute;left:0;width:100%;border:0;pointer-events:none;background:#000}#stage.ytad #ytclip{z-index:60;pointer-events:auto}#stage.yt video{display:none}#stage.ytad #ytf{pointer-events:auto;z-index:60}#adtag{position:absolute;left:12px;top:12px;z-index:61;background:#f59e0b;color:#111;font:600 13px/1.3 system-ui,sans-serif;padding:6px 10px;border-radius:8px;display:none;pointer-events:none}#stage.ytad #adtag{display:block}
 #drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);cursor:pointer;text-align:center;padding:20px}
 #drop b{color:var(--ink);font-size:15px}
 #drop.hide{display:none}
@@ -235,7 +235,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <button data-x="link"><b>검수 링크 복사</b><small>유튜브 영상일 때 — 받는 사람은 링크만 누르면 바로 검수</small></button>
       <button data-x="notion"><b>노션으로 내보내기</b><small>복사해서 노션에 붙여 넣기</small></button>
       <button data-x="saveas"><b>다른 이름으로 저장 <kbd>⇧⌘S</kbd> <kbd>Ctrl+Shift+S</kbd></b><small>검수 프로젝트를 새 위치·새 이름으로, 이후 ⌘S·Ctrl+S는 그 파일에</small></button>
-      <button data-x="html"><b>전달용 파일 만들기 <kbd><span data-m="⌘M">Ctrl+M</span></kbd></b><small>수정사항 정리 HTML — 다운로드 폴더 + 새 탭에 열기</small></button>
+      <button data-x="html"><b>전달용 파일 만들기 <kbd><span data-m="⌘E">Ctrl+E</span></kbd></b><small>수정사항 정리 HTML — 다운로드 폴더 + 새 탭에 열기</small></button>
       <button data-x="pdf"><b>PDF로 내보내기</b><small>인쇄 창에서 'PDF로 저장'</small></button>
       <hr>
       <button data-x="ai"><b>AI에게 주기 (JSON 복사)</b><small>Claude에 붙여 넣기 — 시간·좌표 포함</small></button>
@@ -329,7 +329,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 
 <h4 id="g6"><span>6</span>저장·보내기</h4>
 <p>메모는 쓰는 즉시 그 컴퓨터의 브라우저에 자동 저장됩니다. 같은 영상을 다시 열면 메모가 돌아옵니다.</p>
-<p><b>검수 프로젝트 저장</b> <kbd>⌘S</kbd>(맥) · <kbd>Ctrl+S</kbd>(윈도우)을 처음 누르면 위치와 이름을 묻고, <b>HTML 파일 하나</b>로 저장됩니다. 그 파일을 열면 검수하던 화면이 메모째 그대로 열립니다(유튜브는 바로 재생, 내 영상 파일은 끌어다 놓기). 다음부터는 같은 파일에 덮어씁니다. <b>전달용 파일</b>은 <kbd><span data-m="⌘M">Ctrl+M</span></kbd> — 수정사항만 정리된 HTML이 다운로드 폴더에 생깁니다. 다른 이름으로 저장은 <kbd>⇧⌘S</kbd>(맥) · <kbd>Ctrl+Shift+S</kbd>(윈도우).</p>
+<p><b>검수 프로젝트 저장</b> <kbd>⌘S</kbd>(맥) · <kbd>Ctrl+S</kbd>(윈도우)을 처음 누르면 위치와 이름을 묻고, <b>HTML 파일 하나</b>로 저장됩니다. 그 파일을 열면 검수하던 화면이 메모째 그대로 열립니다(유튜브는 바로 재생, 내 영상 파일은 끌어다 놓기). 다음부터는 같은 파일에 덮어씁니다. <b>전달용 파일</b>은 <kbd><span data-m="⌘E">Ctrl+E</span></kbd> — 수정사항만 정리된 HTML이 다운로드 폴더에 생깁니다. 다른 이름으로 저장은 <kbd>⇧⌘S</kbd>(맥) · <kbd>Ctrl+Shift+S</kbd>(윈도우).</p>
 <table><tr><th style="width:150px">하고 싶은 것</th><th>방법</th></tr>
 <tr><td>남에게 보내기</td><td>저장한 HTML을 카톡·슬랙에 첨부. 받는 사람은 브라우저로 열면 캡처와 메모가 보임</td></tr>
 <tr><td>이어서 하기</td><td>그 HTML을 화면에 끌어다 놓거나 <b>프로젝트 열기</b> → 영상도 열면 메모가 돌아옴</td></tr>
@@ -369,7 +369,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <tr><td><kbd>Enter</kbd> / <kbd>Shift+Enter</kbd> / <kbd>Esc</kbd></td><td>저장(비워 두면 표시만) / 줄바꿈 / 취소</td></tr>
     <tr><td><span class="mac"><kbd>⌘S</kbd> / </span><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>검수 프로젝트 저장 — 열면 검수하던 화면 그대로. 처음엔 위치·이름 지정, 그다음부터는 같은 파일에 바로 덮어쓰기</td></tr>
     <tr><td><span class="mac"><kbd>⇧⌘S</kbd> / </span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>다른 이름으로 저장 (폴더·파일 이름 고르기)</td></tr>
-    <tr><td><kbd><span data-m="⌘">Ctrl</span></kbd>+<kbd>M</kbd></td><td>전달용 파일 만들기 — 수정사항 정리 HTML을 다운로드 폴더에 저장 + 새 탭에 열기</td></tr>
+    <tr><td><kbd><span data-m="⌘">Ctrl</span></kbd>+<kbd>E</kbd></td><td>전달용 파일 만들기 — 수정사항 정리 HTML을 다운로드 폴더에 저장 + 새 탭에 열기</td></tr>
     <tr><td>목록 클릭 / 더블클릭</td><td>그 시점으로 이동 / 내용 고치기</td></tr>
     <tr><td><span class="mac"><kbd>⌘Z</kbd> / </span><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>방금 지운 메모 되살리기</td></tr>
   </table>
@@ -379,7 +379,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <input type="hidden" id="sReact">
     FPS <input type="number" id="sFps" step="1" min="1" max="120"> &nbsp;
     <label><input type="checkbox" id="sResume"> 저장 후 이어서 재생</label> &nbsp; 검수자 이름 <input id="sName" maxlength="20" style="width:90px">
-    <div style="color:#6b7280;font-size:12px;margin-top:8px">메모는 이 PC 브라우저에 영상별로 자동 저장됩니다. 수정사항을 넘길 때는 <span data-m="⌘M">Ctrl+M</span>으로 만든 전달용 HTML을 보내고, 검수를 이어서 하려면 ⌘S·Ctrl+S로 저장한 검수 프로젝트 파일을 열면 됩니다. H.264·HEVC는 .mov여도 열립니다. ProRes·MJPEG는 크롬에서 안 열리고, 윈도우에서는 HEVC도 안 열릴 수 있습니다. 프리미어에서 H.264 mp4로 뽑으면 어느 PC에서나 열립니다.</div>
+    <div style="color:#6b7280;font-size:12px;margin-top:8px">메모는 이 PC 브라우저에 영상별로 자동 저장됩니다. 수정사항을 넘길 때는 <span data-m="⌘E">Ctrl+E</span>으로 만든 전달용 HTML을 보내고, 검수를 이어서 하려면 ⌘S·Ctrl+S로 저장한 검수 프로젝트 파일을 열면 됩니다. H.264·HEVC는 .mov여도 열립니다. ProRes·MJPEG는 크롬에서 안 열리고, 윈도우에서는 HEVC도 안 열릴 수 있습니다. 프리미어에서 H.264 mp4로 뽑으면 어느 PC에서나 열립니다.</div>
   </div>
   <div style="display:flex;justify-content:space-between;margin-top:12px"><span><button class="btn" id="bOnb">처음 안내 다시 보기</button> <button class="btn" id="bKeys">⌨ 단축키 바꾸기</button></span><button class="btn" id="bHelpX">닫기</button></div>
 </div></div>
@@ -387,7 +387,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <h3>단축키 바꾸기<small>오른쪽 아래 기능 버튼(또는 보라색 키)을 누른 뒤 원하는 키를 누르세요 · 이미 쓰는 키면 서로 바뀝니다 · 이 PC에 저장</small></h3>
   <div class="kb" id="kb"></div>
   <div class="acts" id="acts"></div>
-  <div class="foot"><small>고정: Esc 취소 · Enter 메모 저장 · ? 도움말 · ⌘S/Ctrl+S 저장 · ⇧⌘S/Ctrl+Shift+S 다른 이름으로 저장 · <span data-m="⌘M">Ctrl+M</span> 전달용 파일</small><span><button class="btn" id="kReset">기본값으로</button> <button class="btn green" id="kDone">완료</button></span></div>
+  <div class="foot"><small>고정: Esc 취소 · Enter 메모 저장 · ? 도움말 · ⌘S/Ctrl+S 저장 · ⇧⌘S/Ctrl+Shift+S 다른 이름으로 저장 · <span data-m="⌘E">Ctrl+E</span> 전달용 파일</small><span><button class="btn" id="kReset">기본값으로</button> <button class="btn green" id="kDone">완료</button></span></div>
 </div></div>
 <canvas id="cv" width="320" height="180" hidden></canvas>
 <script>
@@ -441,7 +441,7 @@ addEventListener('message',e=>{const f=$('#ytf');if(!f||e.source!==f.contentWind
     applyVol(false);setTimeout(()=>{if(Y.on&&!played&&!$('#onb').classList.contains('open'))ytCmd({c:'play'})},150)}
   else if((m.ev==='t'||m.ev==='state')&&m.ad!==undefined&&!!m.ad!==Y.ad){Y.ad=!!m.ad;stage.classList.toggle('ytad',Y.ad);layout();if(!$('#adtag')){const a=document.createElement('div');a.id='adtag';a.textContent='유튜브 광고 중 — 끝나면 영상이 이어집니다 (오른쪽 아래 건너뛰기 눌러도 됨)';stage.appendChild(a)}if(!Y.ad){Y.lockT=0;try{window.focus();if(document.activeElement&&document.activeElement.id==='ytf')document.activeElement.blur()}catch(x){}}}
   if(Y.ad&&(m.ev==='t'||m.ev==='state')){}
-  else if(m.ev==='t'||m.ev==='state'){
+  else if(m.ev==='t'||m.ev==='state'){/* 유튜브 그늘: 로드·버퍼링·재생 시작 때 뜨고, 재생 중 약 4초 뒤 사라짐(멈춤 중엔 유지) — 12/8 실측 */if((m.ev==='state'&&(m.s===3||m.s===-1||m.s===5||m.s===0))||(m.s===1&&Y.lastS!==1)){Y.ctl=true;Y.ctlT=now}if(m.s===1&&Y.ctl&&now-Y.ctlT>4000)Y.ctl=false;Y.lastS=m.s;stage.classList.toggle('ytpz',!!Y.ctl);
     if(m.dur>0&&!m.ad&&Math.abs(m.dur-Y.dur)>0.5){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
     if(now>Y.lockS){const p=!(m.s===1||m.s===3);if(p!==Y.paused){Y.paused=p;v.dispatchEvent(new Event(p?'pause':'play'))}}
     Y.adv=m.s===1;if(m.s===1)played=true;if(now>Y.lockT&&now>Y.lockS){Y.t=m.t;Y.at=now}if(m.r&&now>Y.lockS)Y.rate=m.r}
@@ -461,12 +461,12 @@ function setVert(on,conv){if(!Y.on||Y.vert===on)return;if(editing)closeEdit(fals
 function openYouTube(s,t0){const id=ytId(s);if(!id){toast('유튜브 링크를 알아볼 수 없습니다');return false}
   if(!ytHost()){err.innerHTML='<b>이 파일에서는 아직 유튜브를 틀 수 없습니다.</b><br>유튜브가 PC에 저장된 HTML 안 재생을 막습니다. 온라인 검수 플레이어 주소가 정해지면 이 버전에서도 바로 됩니다.';err.style.display='block';drop.classList.add('hide');stage.classList.remove('empty');return false}
   openVideo({name:'YouTube '+id,size:0,yt:id,t0:t0>0?t0:ytStart(s),vert:ytVertOf(id,s)});return true}
-function ytLoad(id,t0,vert){Y.vert=!!vert;Y.ad=false;stage.classList.remove('ytad');Y.on=true;Y.id=id;Y.t=t0||0;Y.at=performance.now();Y.paused=true;Y.adv=false;Y.rate=1;Y.dur=0;Y.wantT=t0||0;Y.maxRate=2;
+function ytLoad(id,t0,vert){Y.vert=!!vert;Y.ad=false;stage.classList.remove('ytad');Y.on=true;Y.ctl=true;Y.ctlT=performance.now();Y.id=id;Y.t=t0||0;Y.at=performance.now();Y.paused=true;Y.adv=false;Y.rate=1;Y.dur=0;Y.wantT=t0||0;Y.maxRate=2;
   vEl.removeAttribute('src');tv.removeAttribute('src');hv.removeAttribute('src');try{vEl.load()}catch(x){}
-  let f=$('#ytf');if(!f){const c=document.createElement('div');c.id='ytclip';f=document.createElement('iframe');f.id='ytf';f.allow='autoplay; encrypted-media';c.appendChild(f);stage.insertBefore(c,ov)}
+  let f=$('#ytf');if(!f){const c=document.createElement('div');c.id='ytclip';f=document.createElement('iframe');f.id='ytf';f.allow='autoplay; encrypted-media';c.appendChild(f);/* 유튜브는 멈추면 위쪽 절반에 검은 그늘(0.6→0)을 깐다. 같은 모양 회색판을 color-dodge로 얹어 밝기를 되돌린다(12/8) */const d=document.createElement('div');d.id='ytdodge';c.appendChild(d);stage.insertBefore(c,ov)}
   f.src=ytHost()+'yt.html?id='+id;stage.classList.add('yt');aspBtn();layout();
   clearTimeout(Y.to);Y.to=setTimeout(()=>{if(Y.on&&Y.id===id&&!Y.dur){err.innerHTML='<b>유튜브 영상을 불러오지 못했습니다.</b><br>인터넷 연결과 링크를 확인해 주세요.';err.style.display='block'}},15000)}
-function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);const c=$('#ytclip');if(c)c.remove();stage.classList.remove('yt');aspBtn()}
+function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);stage.classList.remove('ytpz');const c=$('#ytclip');if(c)c.remove();stage.classList.remove('yt');aspBtn()}
 
 /* ---------- 시간 ---------- */
 const p2=n=>String(n).padStart(2,'0');
@@ -571,7 +571,7 @@ function contentBox(){
 function ytPad(h){return Math.round(Math.max(110,h*0.16))}
 function ytFit(b){const c=$('#ytclip'),f=$('#ytf');if(!c||!f)return;
   if(Y.ad){Object.assign(c.style,{left:'0px',top:'0px',width:'100%',height:'100%'});Object.assign(f.style,{top:'0px',height:'100%'});return}
-  const m=ytPad(b.h);Object.assign(c.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});Object.assign(f.style,{top:-m+'px',height:(b.h+2*m)+'px'})}
+  const m=ytPad(b.h);Object.assign(c.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});Object.assign(f.style,{top:-m+'px',height:(b.h+2*m)+'px'});const d=$('#ytdodge');if(d)Object.assign(d.style,{top:-m+'px',height:(b.h+2*m)+'px'})}
 function layout(){const b=contentBox();Object.assign(ov.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});ytFit(b);drawOverlay()}
 addEventListener('resize',layout);
 addEventListener('beforeunload',e=>{if(editing)closeEdit(false);if(dirty&&notes.length){e.preventDefault();e.returnValue=''}});
@@ -819,7 +819,7 @@ function nudge(s){if(!file)return;v.currentTime=Math.max(0,Math.min(dur,v.curren
 addEventListener('keydown',e=>{
   if(e.isComposing||e.keyCode===229&&!e.code)return;
   if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'&&!$('#kmap').classList.contains('open')){e.preventDefault();if(editing)closeEdit(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();saveHtml(e.shiftKey||e.altKey);return}
-  if(MOD(e)&&!e.altKey&&!e.shiftKey&&e.code==='KeyM'&&!$('#kmap').classList.contains('open')){e.preventDefault();e.stopPropagation();if(editing)closeEdit(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();doExport('html');return}
+  if(MOD(e)&&!e.altKey&&!e.shiftKey&&e.code==='KeyE'&&!$('#kmap').classList.contains('open')){e.preventDefault();e.stopPropagation();if(editing)closeEdit(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();doExport('html');return}
   const tag=(e.target.tagName||'');if(tag==='TEXTAREA'||tag==='INPUT')return;
   if($('#kmap').classList.contains('open')){kmapKey(e);return}
   if($('#guide').classList.contains('open')){if(e.code==='Escape'||actOf(e.code)==='guide'){e.preventDefault();closeGuide()}return}
@@ -997,7 +997,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v43';$('#appVer').textContent=APP_VER;
+const APP_VER='v44';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1009,7 +1009,7 @@ $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
 const COACH=()=>{const K=k=>'<kbd>'+k+'</kbd>',CM=IS_MAC?K('⌘')+'+'+K('S'):K('Ctrl')+'+'+K('S');return[
  {sel:'#bOpenV',t:'영상 열기',s:'PC 영상 파일 · 유튜브 링크',dy:44,dx:-170},
  {sel:'#bSaveP',t:CM+' 검수 저장',s:'다시 열면 메모·보던 곳 그대로',dy:44,dx:-170},
- {sel:'#bExp',t:'다 봤으면 '+K(MODK)+'+'+K('M'),s:'전달용 파일 — 이것만 보내면 끝',dy:150,dx:-230},
+ {sel:'#bExp',t:'다 봤으면 '+K(MODK)+'+'+K('E'),s:'전달용 파일 — 이것만 보내면 끝',dy:150,dx:-230},
  {sel:'#bGuide',t:'자세한 사용법 · 영상',s:'단축키 '+K('H'),dy:150,dx:20},
  {sel:'#bKeyTop',t:'단축키 보기 · 바꾸기',dy:70,dx:-10},
  {center:1,t:'고칠 곳을 클릭 → 글 쓰고 '+K('Enter')+' = 저장',s:'끌면 네모 · '+K('Space')+' 멈추고 메모 · 잘못 열면 '+K('Esc')+' (저장 안 함)'},
