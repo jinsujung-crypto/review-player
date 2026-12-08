@@ -460,7 +460,7 @@ function ytVertOf(id,s){const k=localStorage.getItem('wf:ytv:'+id);if(k!=null)re
 function frameToContent(n){const fx=x=>Math.min(1,Math.max(0,(x-(1-ASPK)/2)/ASPK));if(n.x!=null)n.x=+fx(n.x).toFixed(4);if(n.box){const x0=fx(n.box.x),x1=fx(n.box.x+n.box.w);n.box.x=+x0.toFixed(4);n.box.w=+(x1-x0).toFixed(4)}}
 function contentToFrame(n){const fx=x=>x*ASPK+(1-ASPK)/2;if(n.x!=null)n.x=+fx(n.x).toFixed(4);if(n.box){n.box.x=+fx(n.box.x).toFixed(4);n.box.w=+(n.box.w*ASPK).toFixed(4)}}
 function aspBtn(){const b=$('#bAsp');b.style.display=Y.on?'':'none';b.textContent=Y.vert?'세로 9:16':'가로 16:9';b.classList.toggle('green',Y.vert)}
-function setVert(on,conv){if(!Y.on||Y.vert===on)return;if(editing)closeEdit(true);if(conv)notes.forEach(n=>{if(n.x!=null)(on?frameToContent:contentToFrame)(n)});Y.vert=on;localStorage.setItem('wf:ytv:'+Y.id,on?'1':'0');aspBtn();layout();render();if(conv&&notes.some(n=>n.x!=null))persist();toast(on?'세로 영상으로 봅니다 — 메모 위치는 가운데 화면 기준':'가로 영상으로 봅니다')}
+function setVert(on,conv){if(!Y.on||Y.vert===on)return;if(editing)closeEdit(false);if(conv)notes.forEach(n=>{if(n.x!=null)(on?frameToContent:contentToFrame)(n)});Y.vert=on;localStorage.setItem('wf:ytv:'+Y.id,on?'1':'0');aspBtn();layout();render();if(conv&&notes.some(n=>n.x!=null))persist();toast(on?'세로 영상으로 봅니다 — 메모 위치는 가운데 화면 기준':'가로 영상으로 봅니다')}
 function openYouTube(s){const id=ytId(s);if(!id){toast('유튜브 링크를 알아볼 수 없습니다');return false}
   if(!ytHost()){err.innerHTML='<b>이 파일에서는 아직 유튜브를 틀 수 없습니다.</b><br>유튜브가 PC에 저장된 HTML 안 재생을 막습니다. 온라인 검수 플레이어 주소가 정해지면 이 버전에서도 바로 됩니다.';err.style.display='block';drop.classList.add('hide');stage.classList.remove('empty');return false}
   openVideo({name:'YouTube '+id,size:0,yt:id,t0:ytStart(s),vert:ytVertOf(id,s)});return true}
@@ -577,7 +577,7 @@ function ytFit(b){const c=$('#ytclip'),f=$('#ytf');if(!c||!f)return;
   const m=ytPad(b.h);Object.assign(c.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});Object.assign(f.style,{top:-m+'px',height:(b.h+2*m)+'px'})}
 function layout(){const b=contentBox();Object.assign(ov.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});ytFit(b);drawOverlay()}
 addEventListener('resize',layout);
-addEventListener('beforeunload',e=>{if(editing)closeEdit(true);if(dirty&&notes.length){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(editing)closeEdit(false);if(dirty&&notes.length){e.preventDefault();e.returnValue=''}});
 $('#saved').addEventListener('click',()=>{if(dirty)saveHtml(false)});
 
 /* ---------- 저장 ---------- */
@@ -630,7 +630,7 @@ function fillMissingThumbs(){notes.filter(n=>!n.thumb).forEach(makeThumb)}
 /* ---------- 메모 만들기 / 고치기 ---------- */
 function startNote({x=null,y=null,id=null,box=null,t0=null,rate=null,wasPlaying=null}={}){
   if(!file){openPick();return}
-  if(editing)closeEdit(true);
+  if(editing)closeEdit(false);
   const playing=wasPlaying!=null?wasPlaying:!v.paused;
   const back=playing?backFor(rate||v.playbackRate):0;
   const base=t0!=null?t0:v.currentTime;
@@ -664,7 +664,7 @@ ov.addEventListener('mousedown',e=>{
   if(!file){openPick();return}
   if(err.style.display==='block')return;
   if(!played&&!editing&&v.paused&&v.currentTime<0.05){v.play().catch(()=>{});toast('재생 시작 — 이제부터 화면을 클릭하면 메모가 남습니다');return}
-  if(editing)closeEdit(true);
+  if(editing)closeEdit(false);
   const r=ov.getBoundingClientRect();
   const cl=(a,b)=>Math.min(1,Math.max(0,a/b));
   const sx=cl(e.clientX-r.left,r.width),sy=cl(e.clientY-r.top,r.height);
@@ -722,13 +722,14 @@ function placeDot(n,W,H,edit){
   const dx=n.box?n.box.x*W:px,dy=n.box?n.box.y*H:py;
   if(hasPos){const d=document.createElement('div');d.className='dot';d.textContent=numOf(n);d.style.left=dx+'px';d.style.top=dy+'px';if(!edit)d.dataset.id=n.id;ov.appendChild(d)}
   const b=document.createElement('div');b.className='bub'+(edit?'':' view');
-  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span><small>Enter 저장 · <b>Esc 취소하고 다시 재생</b> · 아래 다이얼로 프레임 조정</small></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
+  b.innerHTML=edit?'<div class="h"><span>'+tcShort(n.t)+(hasPos?'':' · 글 메모')+'</span><small><b>Enter 저장</b> · Esc 저장 안 하고 닫기(다시 재생) · 아래 다이얼로 프레임 조정</small></div>':'<div class="h">'+numOf(n)+'. '+tcShort(n.t)+'</div>';
   if(edit){
     const ta=document.createElement('textarea');ta.value=n.text||'';ta.placeholder='여기 무엇을 고칠까요? (비워 두고 Enter = 표시만)';ta.rows=2;
     let pend=false;const fin=()=>{if(pend){pend=false;setTimeout(()=>{if(editing)closeEdit(true)},0)}};
     ta.addEventListener('compositionend',fin);
     ta.addEventListener('keyup',e=>{if(e.key==='Enter')fin()});
     ta.addEventListener('keydown',e=>{
+      if((e.isComposing||e.keyCode===229)&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closeEdit(false);return}
       if(e.isComposing||e.keyCode===229){if((e.key==='Enter'||e.code==='Enter'||e.code==='NumpadEnter')&&!e.shiftKey){e.preventDefault();pend=true}e.stopPropagation();return}
       if(e.altKey&&(e.code==='Comma'||e.code==='Period')){e.preventDefault();e.stopPropagation();jogBy(e.code==='Comma'?-1:1,b);return}
       if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();closeEdit(true)}
@@ -775,7 +776,7 @@ $('#list').addEventListener('click',e=>{
     lastDel=n;toast('삭제했습니다 — ⌘Z·Ctrl+Z로 되돌리기');return;
   }
   const n=notes.find(k=>k.id===id);if(!n)return;
-  const wasEd=!!editing;closeEdit(true);v.pause();v.currentTime=n.t;curId=id;if(wasEd)render();else{document.querySelectorAll('#list .item').forEach(el=>el.classList.toggle('cur',el.dataset.id===id));drawOverlay()}
+  const wasEd=!!editing;closeEdit(false);v.pause();v.currentTime=n.t;curId=id;if(wasEd)render();else{document.querySelectorAll('#list .item').forEach(el=>el.classList.toggle('cur',el.dataset.id===id));drawOverlay()}
 });
 $('#list').addEventListener('dblclick',e=>{const it=e.target.closest('.item');if(!it||e.target.classList.contains('x'))return;startNote({id:it.dataset.id})});
 let lastDel=null;
@@ -794,7 +795,7 @@ v.addEventListener('seeked',()=>{if(!editing)drawOverlay()});
 v.addEventListener('pause',()=>{if(!editing)drawOverlay()});
 const tl=$('#tl');let seeking=false;
 function seekAt(e){if(!dur)return;const r=tl.getBoundingClientRect();v.currentTime=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*dur}
-tl.addEventListener('mousedown',e=>{if(editing)closeEdit(true);seeking=true;seekAt(e)});
+tl.addEventListener('mousedown',e=>{if(editing)closeEdit(false);seeking=true;seekAt(e)});
 addEventListener('mousemove',e=>{if(seeking)seekAt(e)});
 addEventListener('mouseup',()=>seeking=false);
 /* 타임라인 미리보기 썸네일 */
@@ -819,8 +820,8 @@ function toggle(){if(!file)return;v.paused?v.play().catch(()=>{}):v.pause()}
 function nudge(s){if(!file)return;v.currentTime=Math.max(0,Math.min(dur,v.currentTime+s))}
 addEventListener('keydown',e=>{
   if(e.isComposing||e.keyCode===229&&!e.code)return;
-  if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'&&!$('#kmap').classList.contains('open')){e.preventDefault();if(editing)closeEdit(true);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();saveHtml(e.shiftKey||e.altKey);return}
-  if(e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyM'&&!$('#kmap').classList.contains('open')){e.preventDefault();e.stopPropagation();if(editing)closeEdit(true);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();doExport('html');return}
+  if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'&&!$('#kmap').classList.contains('open')){e.preventDefault();if(editing)closeEdit(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();saveHtml(e.shiftKey||e.altKey);return}
+  if(e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyM'&&!$('#kmap').classList.contains('open')){e.preventDefault();e.stopPropagation();if(editing)closeEdit(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();doExport('html');return}
   const tag=(e.target.tagName||'');if(tag==='TEXTAREA'||tag==='INPUT')return;
   if($('#kmap').classList.contains('open')){kmapKey(e);return}
   if($('#guide').classList.contains('open')){if(e.code==='Escape'||actOf(e.code)==='guide'){e.preventDefault();closeGuide()}return}
@@ -996,7 +997,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v37';$('#appVer').textContent=APP_VER;
+const APP_VER='v38';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
