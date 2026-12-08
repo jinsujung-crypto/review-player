@@ -1047,7 +1047,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v53';$('#appVer').textContent=APP_VER;
+const APP_VER='v54';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1119,7 +1119,7 @@ $('#acts').addEventListener('click',e=>{const b=e.target.closest('button[data-a]
 const GUIDE_YT='K-EUhWS__YE';/* 사용법 영상(성우+모션그래픽) 완성되면 유튜브 ID 11자리만 넣으면 '영상으로 보기'가 생김 */
 function openGuide(){fillKbd();closePick();if(file&&!v.paused)v.pause();$('#gVid').style.display=GUIDE_YT?'':'none';$('#guide').classList.add('open');$('#gbody').scrollTop=0}
 function closeGuide(){$('#guide').classList.remove('open');$('#gYT').innerHTML='';$('#gYT').style.display='none'}
-$('#gVid').onclick=()=>{if(location.protocol==='file:'){window.open('https://youtu.be/'+GUIDE_YT,'_blank');return}const b=$('#gYT');if(b.innerHTML){b.innerHTML='';b.style.display='none';return}b.style.display='block';b.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+GUIDE_YT+'?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe>';$('#gbody').scrollTop=0}
+$('#gVid').onclick=()=>{const loc=location.protocol==='file:',h=ytHost();if(loc&&!h){window.open('https://youtu.be/'+GUIDE_YT,'_blank');return}const b=$('#gYT');if(b.innerHTML){b.innerHTML='';b.style.display='none';return}b.style.display='block';b.innerHTML='<iframe src="'+(loc?h+'guide.html?id='+GUIDE_YT:'https://www.youtube-nocookie.com/embed/'+GUIDE_YT+'?autoplay=1&rel=0')+'" allow="autoplay; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe>';$('#gbody').scrollTop=0}
 function toggleGuide(){$('#guide').classList.contains('open')?closeGuide():openGuide()}
 $('#bGuide').onclick=e=>{e.currentTarget.blur();openGuide()};$('#gClose').onclick=closeGuide;
 $('#guide').addEventListener('click',e=>{if(e.target.id==='guide')closeGuide();const a=e.target.closest('nav a');if(a)$('#'+a.dataset.g).scrollIntoView({behavior:'smooth',block:'start'})});
