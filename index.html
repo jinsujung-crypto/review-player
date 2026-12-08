@@ -1047,7 +1047,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v54';$('#appVer').textContent=APP_VER;
+const APP_VER='v55';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1145,18 +1145,31 @@ if(matchMedia('(display-mode: standalone)').matches){b.hidden=true;redraw()}
 document.getElementById('sReactOn').addEventListener('change',e=>{document.getElementById('sRtWrap').style.display=e.target.checked?'':'none'});
 if(document.fonts)document.fonts.ready.then(redraw);
 let bip=null;window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();bip=ev});
-window.addEventListener('appinstalled',()=>{localStorage.setItem('wf:installed','1');bip=null;say('설치 끝! 이제 런치패드·시작 메뉴·바탕화면의 「검수 플레이어」 아이콘으로 여세요',7000)});
+window.addEventListener('appinstalled',()=>{localStorage.setItem('wf:installed','1');bip=null;say(isMac?'설치 끝! 런치패드·Spotlight에서 「검수 플레이어」로 열 수 있어요':'설치 끝! 시작 메뉴·바탕화면의 「검수 플레이어」 아이콘으로 여세요',7000)});
 const say=(m,ms)=>{toast(m);clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),ms||6000)};
 const U='https://jinsujung-crypto.github.io/review-player/';
 if(location.protocol==='https:'&&location.hash==='#install'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>say('여기서 오른쪽 위 「바로가기」를 한 번 더 누르면 앱으로 설치돼요',8000),800)}
 const shortcut=()=>{const win=!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
  const body=win?'[InternetShortcut]\r\nURL='+U+'\r\nIconFile='+U+'favicon.ico\r\nIconIndex=0\r\n':'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>'+U+'</string></dict></plist>\n';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/octet-stream'}));a.download='검수플레이어'+(win?'.url':'.webloc');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+const isMac=/Mac/.test(navigator.platform||navigator.userAgent)&&!/iPhone|iPad/.test(navigator.userAgent);
+/* 맥: 바탕화면 아이콘 = 아이콘 붙은 .webloc을 zip(리소스 포크 보존)으로 바탕화면에 저장 → 더블클릭하면 아이콘째 풀림 */
+const macDesk=async()=>{try{
+ if(window.showSaveFilePicker){const h=await window.showSaveFilePicker({suggestedName:'검수플레이어.zip',startIn:'desktop',types:[{description:'바탕화면 아이콘',accept:{'application/zip':['.zip']}}]});
+  const r=await fetch(U+'mac_shortcut.zip',{cache:'no-store'});const w=await h.createWritable();await w.write(await r.blob());await w.close();
+  say('바탕화면의 「검수플레이어.zip」을 더블클릭하면 아이콘이 생겨요 — 그다음 zip 파일은 지워도 돼요',12000);return}
+ const r=await fetch(U+'mac_shortcut.zip',{cache:'no-store'});const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='검수플레이어.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ say('다운로드 폴더의 「검수플레이어.zip」을 더블클릭 → 생긴 아이콘을 바탕화면으로 끌어다 놓으세요',12000)
+}catch(e){if(e&&e.name==='AbortError')say('바탕화면 저장을 취소했어요');else{shortcut();say('바로가기 파일을 다운로드 폴더에 저장했어요',8000)}}};
+const askDesk=()=>{if(!isMac)return;const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
+ m.innerHTML='<div style="background:var(--panel,#1e1e22);color:var(--fg,#eee);padding:22px 24px;border-radius:14px;max-width:360px;font-size:15px;line-height:1.5;box-shadow:0 10px 40px rgba(0,0,0,.4)"><b>바탕화면에도 아이콘을 둘까요?</b><div style="opacity:.75;margin:8px 0 16px">맥은 앱 설치만으로는 바탕화면에 아이콘이 안 생겨요. 저장 창이 바탕화면으로 열리면 「저장」만 누르세요.</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-x>괜찮아요</button><button class="btn" data-ok style="background:#2563eb;color:#fff;border-color:#2563eb">바탕화면에 저장</button></div></div>';
+ document.body.appendChild(m);m.querySelector('[data-x]').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector('[data-ok]').onclick=()=>{m.remove();macDesk()}};
 b.addEventListener('click',async()=>{
- if(bip){const p=bip;bip=null;p.prompt();const r=await p.userChoice.catch(()=>({}));if(r.outcome!=='accepted')say('설치를 취소했어요 — 다시 하려면 「바로가기」를 누르세요');return}
+ if(bip){const p=bip;bip=null;p.prompt();const r=await p.userChoice.catch(()=>({}));if(r.outcome!=='accepted'){say('설치를 취소했어요 — 다시 하려면 「바로가기」를 누르세요');return}askDesk();return}
  if(location.protocol!=='https:'){window.open(U+'#install','_blank');say('온라인 주소를 새 탭으로 열었어요 — 거기서 「바로가기」를 한 번 더 누르면 앱으로 설치돼요',8000);return}
  const ua=navigator.userAgent;
  if(/Safari/.test(ua)&&!/Chrome|Chromium|Edg|CriOS|FxiOS/.test(ua)){say('사파리: 메뉴 막대 「파일 → Dock에 추가」를 누르면 아이콘이 생겨요',9000);return}
+ if(isMac){askDesk();return}
  if(localStorage.getItem('wf:installed')){say('이미 앱으로 설치돼 있어요 — 런치패드·시작 메뉴에서 「검수 플레이어」를 찾으세요',7000);return}
  if(/Chrome|Edg/.test(ua)){say('주소창 오른쪽 끝의 설치 아이콘(모니터+화살표)을 누르세요 — 안 보이면 다운로드 폴더에 바로가기 파일을 저장했어요',9000);shortcut();return}
  shortcut();say('이 브라우저는 앱 설치가 안 돼서 다운로드 폴더에 바로가기 파일을 저장했어요 — 크롬·엣지에서 열면 아이콘 있는 앱으로 설치돼요',9000)});
