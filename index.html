@@ -57,7 +57,7 @@ main{display:grid;grid-template-columns:1fr 340px;height:calc(100% - 56px)}
 #stage{position:relative;flex:1;min-height:0;background:#0b0b0b;border-radius:6px;overflow:hidden;user-select:none}
 #stage.empty{background:#f9fafb;border:1px dashed #d1d5db}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-#ytf{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;display:none;background:#000}#stage.yt #ytf{display:block}#stage.yt video{display:none}#stage.ytad #ytf{pointer-events:auto;z-index:60}#adtag{position:absolute;left:12px;top:12px;z-index:61;background:#f59e0b;color:#111;font:600 13px/1.3 system-ui,sans-serif;padding:6px 10px;border-radius:8px;display:none;pointer-events:none}#stage.ytad #adtag{display:block}
+#ytclip{position:absolute;overflow:hidden;pointer-events:none;display:none;background:#000}#stage.yt #ytclip{display:block}#ytf{position:absolute;left:0;width:100%;border:0;pointer-events:none;background:#000}#stage.ytad #ytclip{z-index:60;pointer-events:auto}#stage.yt video{display:none}#stage.ytad #ytf{pointer-events:auto;z-index:60}#adtag{position:absolute;left:12px;top:12px;z-index:61;background:#f59e0b;color:#111;font:600 13px/1.3 system-ui,sans-serif;padding:6px 10px;border-radius:8px;display:none;pointer-events:none}#stage.ytad #adtag{display:block}
 #drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--sub);cursor:pointer;text-align:center;padding:20px}
 #drop b{color:var(--ink);font-size:15px}
 #drop.hide{display:none}
@@ -228,7 +228,9 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   </div>
   <button class="btn" id="bGuide" title="사용법 (H)">사용법</button>
   <button class="btn" id="bKeyTop" title="단축키 보기·바꾸기">단축키</button>
+  <button class="btn" id="bFeedback" title="불편한 점·버그·원하는 기능 알려 주기">의견 보내기</button>
   <button class="btn sq" id="bHelp">?</button>
+  <span id="appVer" title="검수 플레이어 버전" style="font-size:11px;color:#9ca3af;margin-left:4px;align-self:center"></span>
   <input type="file" id="fV" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
   <input type="file" id="fP" accept=".html,.htm,.json,application/json,text/html" hidden>
 </header>
@@ -260,7 +262,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
   <ol>
     <li><div><b>영상을 화면에 끌어다 놓기</b><small>받은 검수 파일(.html)이 있으면 그것도 같이 끌어다 놓으면 이어서 볼 수 있습니다.</small></div></li>
     <li><div><b>보다가 고칠 곳을 화면에서 클릭</b> (끌면 네모) → 글 쓰고 <kbd>Enter</kbd><small>위치 없이 글만 쓸 땐 <kbd data-k="note"></kbd>. 재생을 멈추지 않아도 됩니다. <kbd data-k="play"></kbd> 재생·정지, <kbd data-k="r1"></kbd>~<kbd data-k="r4"></kbd> 배속.</small></div></li>
-    <li><div><b>다 보면 저장해서 PD에게 보내기</b> — 윈도우 <kbd>Ctrl</kbd>+<kbd>S</kbd> · 맥 <kbd>⌘S</kbd><small>처음 한 번 위치를 고르면 그다음부터는 같은 파일에 덮어씁니다. 그 .html 파일 하나만 보내면 됩니다.</small></div></li>
+    <li><div><b>다 보면 저장해서 요청한 사람에게 보내기</b> — 윈도우 <kbd>Ctrl</kbd>+<kbd>S</kbd> · 맥 <kbd>⌘S</kbd><small>처음 한 번 위치를 고르면 그다음부터는 같은 파일에 덮어씁니다. 그 .html 파일 하나만 보내면 됩니다.</small></div></li>
   </ol>
   <div class="go"><small>다시 보려면 오른쪽 위 <b>?</b> → '처음 안내 다시 보기'</small><button class="btn green" id="onbGo">시작하기</button></div>
 </div></div>
@@ -384,7 +386,7 @@ const vEl=$('#v'),stage=$('#stage'),ov=$('#ov'),drop=$('#drop'),err=$('#err');
 const SPEEDS=[0.5,1,1.5,2,3,4,5,6,8];
 const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
 const set=Object.assign({react:0.35,fps:30,resume:true},JSON.parse(localStorage.getItem('wf:set')||'{}'));
-/* 배속별 반응 보정(영상 초). 11/27 PD 체감: 0.35×배속은 1.5~2배속에서 덜 당기고 4배속에선 너무 당김 */
+/* 배속별 반응 보정(영상 초). 체감 테스트: 0.35×배속은 1.5~2배속에서 덜 당기고 4배속에선 너무 당김 */
 const RT_SPEEDS=[1,1.5,2,3,4];
 if(!set.rt)set.rt={1:set.react,1.5:0.6,2:0.8,3:1.0,4:1.15};
 function backFor(r){const t=RT_SPEEDS.map(k=>[k,+set.rt[k]||0]);
@@ -423,7 +425,7 @@ addEventListener('message',e=>{const f=$('#ytf');if(!f||e.source!==f.contentWind
     if(m.dur){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
     if(Y.wantT){v.currentTime=Y.wantT;Y.wantT=0}
     applyVol(false);setTimeout(()=>{if(Y.on&&!played&&!$('#onb').classList.contains('open'))ytCmd({c:'play'})},150)}
-  else if((m.ev==='t'||m.ev==='state')&&m.ad!==undefined&&!!m.ad!==Y.ad){Y.ad=!!m.ad;stage.classList.toggle('ytad',Y.ad);if(!$('#adtag')){const a=document.createElement('div');a.id='adtag';a.textContent='유튜브 광고 중 — 끝나면 영상이 이어집니다 (오른쪽 아래 건너뛰기 눌러도 됨)';stage.appendChild(a)}if(!Y.ad){Y.lockT=0;try{window.focus();if(document.activeElement&&document.activeElement.id==='ytf')document.activeElement.blur()}catch(x){}}}
+  else if((m.ev==='t'||m.ev==='state')&&m.ad!==undefined&&!!m.ad!==Y.ad){Y.ad=!!m.ad;stage.classList.toggle('ytad',Y.ad);layout();if(!$('#adtag')){const a=document.createElement('div');a.id='adtag';a.textContent='유튜브 광고 중 — 끝나면 영상이 이어집니다 (오른쪽 아래 건너뛰기 눌러도 됨)';stage.appendChild(a)}if(!Y.ad){Y.lockT=0;try{window.focus();if(document.activeElement&&document.activeElement.id==='ytf')document.activeElement.blur()}catch(x){}}}
   if(Y.ad&&(m.ev==='t'||m.ev==='state')){}
   else if(m.ev==='t'||m.ev==='state'){
     if(m.dur>0&&!m.ad&&Math.abs(m.dur-Y.dur)>0.5){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
@@ -447,10 +449,10 @@ function openYouTube(s){const id=ytId(s);if(!id){toast('유튜브 링크를 알�
   openVideo({name:'YouTube '+id,size:0,yt:id,t0:ytStart(s),vert:ytVertOf(id,s)});return true}
 function ytLoad(id,t0,vert){Y.vert=!!vert;Y.ad=false;stage.classList.remove('ytad');Y.on=true;Y.id=id;Y.t=t0||0;Y.at=performance.now();Y.paused=true;Y.adv=false;Y.rate=1;Y.dur=0;Y.wantT=t0||0;Y.maxRate=2;
   vEl.removeAttribute('src');tv.removeAttribute('src');hv.removeAttribute('src');try{vEl.load()}catch(x){}
-  let f=$('#ytf');if(!f){f=document.createElement('iframe');f.id='ytf';f.allow='autoplay; encrypted-media';stage.insertBefore(f,ov)}
-  f.src=ytHost()+'yt.html?id='+id;stage.classList.add('yt');aspBtn();
+  let f=$('#ytf');if(!f){const c=document.createElement('div');c.id='ytclip';f=document.createElement('iframe');f.id='ytf';f.allow='autoplay; encrypted-media';c.appendChild(f);stage.insertBefore(c,ov)}
+  f.src=ytHost()+'yt.html?id='+id;stage.classList.add('yt');aspBtn();layout();
   clearTimeout(Y.to);Y.to=setTimeout(()=>{if(Y.on&&Y.id===id&&!Y.dur){err.innerHTML='<b>유튜브 영상을 불러오지 못했습니다.</b><br>인터넷 연결과 링크를 확인해 주세요.';err.style.display='block'}},15000)}
-function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);const f=$('#ytf');if(f)f.remove();stage.classList.remove('yt');aspBtn()}
+function ytOff(){Y.ad=false;stage.classList.remove('ytad');if(!Y.on)return;Y.on=false;Y.id=null;clearTimeout(Y.to);const c=$('#ytclip');if(c)c.remove();stage.classList.remove('yt');aspBtn()}
 
 /* ---------- 시간 ---------- */
 const p2=n=>String(n).padStart(2,'0');
@@ -549,7 +551,14 @@ function contentBox(){
   if(!vw||!vh)return{x:0,y:0,w:W,h:H};
   const s=Math.min(W/vw,H/vh),w=vw*s,h=vh*s;return{x:(W-w)/2,y:(H-h)/2,w,h};
 }
-function layout(){const b=contentBox();Object.assign(ov.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});drawOverlay()}
+/* 유튜브 제목·그늘·'동영상 더보기'·로고 숨기기(12/8): 유튜브는 이것들을 플레이어 맨 위·맨 아래에 붙이고 영상은 가운데 맞춤으로 그린다.
+   그래서 iframe을 영상 칸보다 위아래로 YTPAD씩 크게 만들고 영상 칸 크기 상자(#ytclip)로 잘라 내면 영상은 그대로, 덧그림만 상자 밖으로 빠진다.
+   광고 중엔 건너뛰기 버튼이 보여야 하니 자르지 않고 화면 전체로 편다. */
+function ytPad(h){return Math.round(Math.max(110,h*0.16))}
+function ytFit(b){const c=$('#ytclip'),f=$('#ytf');if(!c||!f)return;
+  if(Y.ad){Object.assign(c.style,{left:'0px',top:'0px',width:'100%',height:'100%'});Object.assign(f.style,{top:'0px',height:'100%'});return}
+  const m=ytPad(b.h);Object.assign(c.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});Object.assign(f.style,{top:-m+'px',height:(b.h+2*m)+'px'})}
+function layout(){const b=contentBox();Object.assign(ov.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});ytFit(b);drawOverlay()}
 addEventListener('resize',layout);
 addEventListener('beforeunload',e=>{if(editing)closeEdit(true);if(dirty&&notes.length){e.preventDefault();e.returnValue=''}});
 $('#saved').addEventListener('click',()=>{if(dirty)saveHtml(false)});
@@ -926,7 +935,16 @@ addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))$('#menu').classL
 /* ---------- 도움말·설정 ---------- */
 function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="number" class="rt" data-k="${k}" step="0.05" min="0" max="3" value="${set.rt[k]}" style="width:60px"> 초`).join(' &nbsp;');$('#sFps').value=set.fps;$('#sResume').checked=set.resume;$('#sName').value=set.name||'';$('#help').classList.add('open')}
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
-$('#bHelp').onclick=openHelp;$('#bHelpX').onclick=closeHelp;
+$('#bHelp').onclick=openHelp;
+/* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
+const APP_VER='v31';$('#appVer').textContent=APP_VER;
+const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
+$('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
+  const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
+  const os=IS_MAC?'Mac':/Windows/.test(ua)?'Windows':'기타';
+  const src=!file?'영상 없음':file.yt?'유튜브':'PC 파일';
+  const env=[APP_VER,os,br,src,location.protocol==='file:'?'로컬 HTML':'온라인'].join(' · ');
+  window.open(FEEDBACK_FORM+'?usp=pp_url&entry.2118934082='+encodeURIComponent(env),'_blank','noopener')};$('#bHelpX').onclick=closeHelp;
 function openOnb(){$('#onb').classList.add('open');setTimeout(()=>$('#onbGo').focus(),50)}
 function closeOnb(){localStorage.setItem('wf:onb','1');$('#onb').classList.remove('open');if(Y.on&&!played)ytCmd({c:'play'})}
 $('#onbGo').onclick=closeOnb;
@@ -969,7 +987,7 @@ function kmapKey(e){e.preventDefault();if(e.code==='Escape'){if(arm){arm=null;dr
 $('#kDone').onclick=closeKmap;$('#kReset').onclick=()=>{ACTS.forEach(a=>keys[a[0]]=a[3]);arm=null;saveKeys();drawKmap();toast('기본값으로 되돌렸습니다')};
 $('#bKeys').onclick=openKmap;
 fillKbd();layout();render();showWho();showSaved();if(!localStorage.getItem('wf:onb'))openOnb();
-/* 온라인 주소(github.io)로 그냥 열면 기본 영상 = 메타쉐이프-사이저 QnA 1편(일부공개). PC 파일로 열 땐 빈 화면 그대로. */
+/* 온라인 주소(github.io)로 그냥 열면 띄울 기본 유튜브 영상(비우면 빈 화면). */
 const DEFAULT_YT='';
 {const q=new URLSearchParams(location.search).get('yt');if(q)openYouTube(q);else if(DEFAULT_YT&&/^https?:$/.test(location.protocol)&&!/localhost|127\.0\.0\.1/.test(location.host))openYouTube(DEFAULT_YT)}
 /* 테마 전환 */
