@@ -56,6 +56,26 @@ body.coach #drop,body.coach #empty{visibility:hidden}
 #menu b{display:block;font-weight:600;font-size:13px}
 #menu small{color:var(--sub);font-size:11px}
 #menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.btn.blue{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}.btn.blue:hover{background:#1d4ed8}
+.btn.help{border:0;background:none;display:inline-flex;align-items:center;gap:6px;color:#2563eb;font-weight:600;padding:7px 6px}.btn.help:hover{background:#eff6ff}
+.btn.help .q{width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+#more{position:absolute;right:0;top:40px;width:220px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;display:none;z-index:50}
+#more.open{display:block}
+#more button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:7px;font-size:13px;color:inherit}
+#more button:hover{background:#f3f4f6}#more button i{font-style:normal;width:18px;text-align:center;color:var(--sub);font-size:15px}
+#bMore{font-size:16px;font-weight:700;letter-spacing:1px;line-height:18px}
+#drop .dcard{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:14px 20px 14px 14px;box-shadow:0 6px 20px rgba(37,99,235,.12);cursor:pointer;text-align:left;margin-bottom:14px;transition:transform .15s}
+#drop .dcard:hover{transform:translateY(-2px);border-color:#2563eb}
+#drop .dthumb{width:64px;height:40px;border-radius:8px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+#drop .dcard b{display:block;font-size:15px;color:var(--ink)}#drop .dcard small{color:var(--sub);font-size:12px}
+#dTutV{width:min(560px,86%);display:none;margin-bottom:12px;cursor:default}#dTutV.on{display:block}
+#dTutV iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+#dOpen{font-size:15px;padding:12px 28px;border-radius:10px}
+#tip{position:fixed;z-index:97;background:#2563eb;color:#fff;padding:10px 14px 10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(37,99,235,.35);display:none;align-items:center;gap:12px;max-width:460px;line-height:1.4}
+#tip.on{display:flex}#tip::before{content:"";position:absolute;top:-6px;left:var(--ax,50%);width:12px;height:12px;background:#2563eb;transform:translateX(-50%) rotate(45deg)}
+#tip button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;flex:none}
+[data-theme=dark] #more{background:#1a1d24;box-shadow:0 10px 30px rgba(0,0,0,.5)}[data-theme=dark] #more button:hover{background:#262a33}
+[data-theme=dark] #drop .dcard{background:#1a1d24;border-color:#1e3a8a}[data-theme=dark] .btn.blue{background:#2563eb;border-color:#2563eb;color:#fff}[data-theme=dark] .btn.help{background:none;color:#60a5fa}[data-theme=dark] .btn.help:hover{background:#1e293b}
 main{display:grid;grid-template-columns:1fr 340px;height:calc(100% - 56px)}
 #left{display:flex;flex-direction:column;min-width:0;padding:14px 16px 10px}
 #stage{position:relative;flex:1;min-height:0;background:#0b0b0b;border-radius:6px;overflow:hidden;user-select:none}
@@ -239,9 +259,8 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <header>
   <div id="fname"><b>검수 플레이어</b><span id="vname">영상을 불러오세요</span></div>
   <span id="who" title="여기에 이름을 쓰면 메모마다 붙습니다 (이 PC에 기억됨)"></span><span id="saved"></span>
-  <button class="btn sq" id="bTheme" title="화면 테마: 자동(PC 설정 따라감) → 밝게 → 어둡게">◐</button>
   <button class="btn" id="bAsp" style="display:none" title="유튜브 영상 방향: 쇼츠·세로 영상이면 세로로 (메모 위치를 실제 화면 기준으로 맞춤)">가로 16:9</button>
-  <button class="btn" id="bOpenV" title="PC 영상 파일 · 유튜브 링크 · 받은 검수 파일">영상 불러오기</button>
+  <button class="btn blue" id="bOpenV" title="PC 영상 파일 · 유튜브 링크 · 받은 검수 파일">영상 불러오기</button>
   <button class="btn" id="bOpenP">프로젝트 열기</button>
   <button class="btn" id="bSaveP" title="⌘S·Ctrl+S 검수 프로젝트 저장(열면 이 화면 그대로, 처음엔 위치 지정, 이후 같은 파일에 덮어쓰기) / ⇧⌘S·Ctrl+Shift+S 다른 이름으로 저장">저장</button>
   <div class="menuwrap">
@@ -257,11 +276,16 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <button data-x="ai"><b>AI에게 주기 (JSON 복사)</b><small>Claude에 붙여 넣기 — 시간·좌표 포함</small></button>
     </div>
   </div>
-  <button class="btn" id="bGuide" title="사용법 (H)">사용법</button>
-  <button class="btn" id="bKeyTop" title="단축키 보기·바꾸기">단축키</button>
-  <button class="btn" id="bFeedback" title="불편한 점·버그·원하는 기능 알려 주기">의견 보내기</button>
-  <button class="btn" id="bInstall" title="누르면 검수 플레이어를 앱으로 설치합니다 — 아이콘이 생기고 항상 최신 버전으로 열립니다(크롬·엣지, 맥·윈도우)" style="background:#2563eb;color:#fff;border-color:#2563eb">바로가기</button>
-  <button class="btn" id="bHelp" title="설정 (반응 보정·FPS·검수자 이름 등)">설정</button>
+  <button class="btn help" id="bGuide" title="사용법 · 1분 영상 (H)"><span class="q">?</span>사용법</button>
+  <div class="menuwrap"><button class="btn sq" id="bMore" title="더보기 — 바로가기 · 단축키 · 테마 · 의견 · 설정">⋯</button>
+    <div id="more">
+      <button id="bInstall" title="검수 플레이어를 앱으로 설치 — 아이콘이 생기고 항상 최신 버전으로 열립니다(크롬·엣지, 맥·윈도우)"><i>⬇</i>바로가기 (앱 아이콘)</button>
+      <button id="bKeyTop" title="단축키 보기·바꾸기"><i>⌨</i>단축키 보기 · 바꾸기</button>
+      <button id="bTheme" title="화면 테마: 자동(PC 설정 따라감) → 밝게 → 어둡게"><i>◐</i>화면 테마</button>
+      <button id="bFeedback" title="불편한 점·버그·원하는 기능 알려 주기"><i>✉</i>의견 보내기</button>
+      <button id="bHelp" title="설정 (반응 보정·FPS·검수자 이름 등)"><i>⚙</i>설정</button>
+    </div>
+  </div>
   <span id="appVer" title="검수 플레이어 버전" style="font-size:11px;color:#9ca3af;margin-left:4px;align-self:center"></span>
   <input type="file" id="fV" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
   <input type="file" id="fP" accept=".html,.htm,.json,application/json,text/html" hidden>
@@ -271,7 +295,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
     <div id="stage" class="empty">
       <video id="v" playsinline preload="auto"></video>
       <div id="ov"></div>
-      <div id="drop"><b>여기를 클릭해 영상 열기</b><span>PC 영상 파일 또는 유튜브 링크 · 파일을 끌어다 놓아도 됩니다</span><span>유튜브 링크를 복사해 두었다면 여기서 ⌘V(맥) · Ctrl+V(윈도우)</span><span>처음이면 위의 <b>사용법</b> 버튼 (H)</span></div>
+      <div id="drop"><div class="dcard" id="dTut"><div class="dthumb">▶</div><div><b>처음이세요? 1분 사용법 영상</b><small>메모 남기기부터 전달까지 — 여기서 바로 재생돼요</small></div></div><div id="dTutV"></div><button class="btn blue" id="dOpen">영상 불러오기</button><span>또는 영상 파일을 여기로 끌어다 놓기</span><span>유튜브 링크를 복사해 두었다면 여기서 ⌘V(맥) · Ctrl+V(윈도우)</span></div>
       <div id="err"></div>
     </div>
     <div id="tl"><div id="track"></div><div id="ticks"></div><div id="fill"></div><div id="knob"></div><div id="tlprev"><canvas width="320" height="180"></canvas><div class="pt"></div><div class="pn"></div></div></div>
@@ -289,9 +313,9 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <div id="lbx"><img></div>
   </aside>
 </main>
-<div id="toast"></div>
+<div id="toast"></div><div id="tip"><span></span><button>알겠어요</button></div>
 <div id="onb"><svg></svg><div id="onbL"></div>
-  <div class="ctitle"><b>처음이세요? 버튼은 이렇게 씁니다</b><span>아무 곳이나 누르면 닫힙니다 · 다시 보기: 오른쪽 위 <b style="display:inline;font-size:13px">설정</b> → '처음 안내 다시 보기'</span></div>
+  <div class="ctitle"><b>처음이세요? 버튼은 이렇게 씁니다</b><span>아무 곳이나 누르면 닫힙니다 · 다시 보기: 오른쪽 위 <b style="display:inline;font-size:13px">⋯ → 설정</b> → '처음 안내 다시 보기'</span></div>
   <div class="cbar"><button class="never" id="onbNever">앞으로 이 창을 열지 않습니다</button><button class="x" id="onbGo" title="닫기 (Esc)">✕</button></div>
 </div>
 <div id="guide"><div class="card">
@@ -514,7 +538,7 @@ function openVideo(f){played=false;hBusy=false;hWant=null;
   else{ytOff();url=f.src||URL.createObjectURL(f);v.src=url;tv.src=url;hv.src=url}
   v.playbackRate=1;
   $('#vname').textContent=(f.yt?'▶ ':'')+f.name;
-  drop.classList.add('hide');stage.classList.remove('empty');
+  drop.classList.add('hide');stage.classList.remove('empty');killTut();setTimeout(()=>tipOnce('click','고칠 곳을 화면에서 클릭하면 그 시점에 메모가 남아요 — 재생 중이어도 돼요','#stage'),900);
   const saved=JSON.parse(localStorage.getItem(key)||'null');
   notes=saved&&saved.notes?saved.notes:[];
   if(f.yt&&f.vert&&saved&&!saved.asp&&notes.some(n=>n.x!=null))notes.forEach(frameToContent);
@@ -653,7 +677,7 @@ function closeEdit(save){
   const refCh=JSON.stringify(e.refs)!==JSON.stringify(e.n.refs||[]);
   if(save&&(text||e.isNew||refCh)){
     e.n.text=text;e.n.refs=e.refs.length?e.refs:null;
-    if(e.isNew)notes.push(e.n);
+    if(e.isNew){notes.push(e.n);setTimeout(()=>tipOnce('exp','다 봤으면 '+(IS_MAC?'⌘E':'Ctrl+E')+'로 전달용 파일 만들기 — 이것만 보내면 끝','#bExp'),600)}
     sortNotes();persist();makeThumb(e.n);curId=e.n.id;
   }else if(save&&!text&&!e.isNew){/* 빈칸으로 저장하면 그대로 둠 */}
   render();
@@ -1038,7 +1062,7 @@ async function doExport(kind){
     toast("인쇄 창에서 대상을 'PDF로 저장'으로 고르세요");
   }
 }
-$('#bExp').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('open')};
+$('#bExp').onclick=e=>{e.stopPropagation();$('#more').classList.remove('open');$('#menu').classList.toggle('open')};
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(b){if(b.dataset.x==='saveas')saveHtml(true);else doExport(b.dataset.x)}});
 addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))$('#menu').classList.remove('open')});
 
@@ -1047,7 +1071,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v55';$('#appVer').textContent=APP_VER;
+const APP_VER='v56';$('#appVer').textContent=APP_VER;
 const FEEDBACK_FORM='https://docs.google.com/forms/d/e/1FAIpQLSddAt7_XRhB2hfWkV4khRtSqSqsrGDsuqTxN6qlYjMYXyMCjA/viewform';
 $('#bFeedback').onclick=()=>{const ua=navigator.userAgent;
   const br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'기타';
@@ -1061,9 +1085,7 @@ const COACH=()=>{const K=k=>'<kbd>'+k+'</kbd>',CM=IS_MAC?K('⌘')+'+'+K('S'):K('
  {sel:'#bSaveP',t:CM+' 검수 저장',s:'다시 열면 메모·보던 곳 그대로',dy:44,dx:-170},
  {sel:'#bExp',t:'다 봤으면 '+K(MODK)+'+'+K('E'),s:'전달용 파일 — 이것만 보내면 끝',dy:150,dx:-230},
  {sel:'#bGuide',t:'자세한 사용법 · 영상',s:'단축키 '+K('H'),dy:150,dx:20},
- {sel:'#bKeyTop',t:'단축키 보기 · 바꾸기',dy:70,dx:-10},
- {sel:'#bInstall',t:'바로가기',s:'앱으로 설치 → 아이콘이 생겨요',dy:100,dx:-200},
- {sel:'#bHelp',t:'설정',s:'반응 보정 · 검수자 이름',dy:95,dx:-20},
+ {sel:'#bMore',t:'더보기',s:'바로가기 · 단축키 · 테마 · 의견 · 설정',dy:95,dx:-60},
  {center:1,t:'고칠 곳을 클릭 → 글 쓰고 '+K('Enter')+' = 저장',s:'끌면 네모 · '+K('Space')+' 멈추고 메모 · 잘못 열면 '+K('Esc')+' (저장 안 함)'},
  {sel:'#tl',t:'빨간 눈금에 올리면 그 장면 미리보기',s:'눌러서 이동',side:'up',dy:-74,dx:0,anchor:.3},
  {panel:'#list',t:'메모가 여기 쌓여요',s:'누르면 그 장면으로 이동 · 더블클릭하면 고치기'}
@@ -1120,6 +1142,15 @@ const GUIDE_YT='K-EUhWS__YE';/* 사용법 영상(성우+모션그래픽) 완성�
 function openGuide(){fillKbd();closePick();if(file&&!v.paused)v.pause();$('#gVid').style.display=GUIDE_YT?'':'none';$('#guide').classList.add('open');$('#gbody').scrollTop=0}
 function closeGuide(){$('#guide').classList.remove('open');$('#gYT').innerHTML='';$('#gYT').style.display='none'}
 $('#gVid').onclick=()=>{const loc=location.protocol==='file:',h=ytHost();if(loc&&!h){window.open('https://youtu.be/'+GUIDE_YT,'_blank');return}const b=$('#gYT');if(b.innerHTML){b.innerHTML='';b.style.display='none';return}b.style.display='block';b.innerHTML='<iframe src="'+(loc?h+'guide.html?id='+GUIDE_YT:'https://www.youtube-nocookie.com/embed/'+GUIDE_YT+'?autoplay=1&rel=0')+'" allow="autoplay; fullscreen" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe>';$('#gbody').scrollTop=0}
+function tutSrc(){const loc=location.protocol==='file:',h=ytHost();if(loc&&!h)return null;return loc?h+'guide.html?id='+GUIDE_YT:'https://www.youtube-nocookie.com/embed/'+GUIDE_YT+'?autoplay=1&rel=0'}
+function killTut(){const b=$('#dTutV');if(b){b.innerHTML='';b.classList.remove('on')}const c=$('#dTut');if(c)c.style.display=''}
+$('#dTut').addEventListener('click',e=>{e.stopPropagation();const src=tutSrc();if(!src){window.open('https://youtu.be/'+GUIDE_YT,'_blank');return}const b=$('#dTutV');b.innerHTML='<iframe src="'+src+'" allow="autoplay; fullscreen" allowfullscreen></iframe>';b.classList.add('on');$('#dTut').style.display='none';localStorage.setItem('wf:tutSeen','1')});
+$('#dTutV').addEventListener('click',e=>e.stopPropagation());
+let tipT;function tipOnce(key,msg,anchor){if(localStorage.getItem('wf:tip:'+key))return;if(document.body.classList.contains('coach'))return;localStorage.setItem('wf:tip:'+key,'1');const t=$('#tip');t.querySelector('span').textContent=msg;t.classList.add('on');const a=$(anchor),r=a?a.getBoundingClientRect():null,w=t.offsetWidth;let x,y;if(anchor==='#stage'&&r){x=r.left+r.width/2-w/2;y=r.top+14;t.style.setProperty('--ax','-99px')}else if(r){x=Math.min(innerWidth-w-10,Math.max(10,r.left+r.width/2-w/2));y=r.bottom+10;t.style.setProperty('--ax',(r.left+r.width/2-x)+'px')}else{x=innerWidth/2-w/2;y=70}t.style.left=x+'px';t.style.top=y+'px';clearTimeout(tipT);tipT=setTimeout(()=>t.classList.remove('on'),9000)}
+$('#tip button').onclick=()=>{clearTimeout(tipT);$('#tip').classList.remove('on')};
+$('#bMore').onclick=e=>{e.stopPropagation();$('#menu').classList.remove('open');$('#more').classList.toggle('open')};
+$('#more').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>$('#more').classList.remove('open'),0)});
+addEventListener('click',e=>{if(!e.target.closest('#more')&&!e.target.closest('#bMore'))$('#more').classList.remove('open')});
 function toggleGuide(){$('#guide').classList.contains('open')?closeGuide():openGuide()}
 $('#bGuide').onclick=e=>{e.currentTarget.blur();openGuide()};$('#gClose').onclick=closeGuide;
 $('#guide').addEventListener('click',e=>{if(e.target.id==='guide')closeGuide();const a=e.target.closest('nav a');if(a)$('#'+a.dataset.g).scrollIntoView({behavior:'smooth',block:'start'})});
@@ -1129,12 +1160,12 @@ function closeKmap(){arm=null;$('#kmap').classList.remove('open');if(!kmTop)open
 function kmapKey(e){e.preventDefault();if(e.code==='Escape'){if(arm){arm=null;drawKmap()}else closeKmap();return}if(arm&&!e.metaKey&&!e.ctrlKey&&!e.altKey)assign(e.code)}
 $('#kDone').onclick=closeKmap;$('#kReset').onclick=()=>{ACTS.forEach(a=>keys[a[0]]=a[3]);arm=null;saveKeys();drawKmap();toast('기본값으로 되돌렸습니다')};
 $('#bKeys').onclick=openKmap;
-fillKbd();layout();render();showWho();showSaved();if(EMBED)loadEmbedded();else if(!localStorage.getItem('wf:coach'))openOnb();if(IS_MAC)document.querySelectorAll('[data-m]').forEach(e=>e.textContent=e.dataset.m);
+fillKbd();layout();render();showWho();showSaved();if(EMBED)loadEmbedded();else{localStorage.setItem('wf:coach','1');}if(IS_MAC)document.querySelectorAll('[data-m]').forEach(e=>e.textContent=e.dataset.m);
 /* 온라인 주소(github.io)로 그냥 열면 띄울 기본 유튜브 영상(비우면 빈 화면). */
 const DEFAULT_YT='';
 {const q=new URLSearchParams(location.search).get('yt');if(EMBED){}else if(q)openYouTube(q);else if(DEFAULT_YT&&/^https?:$/.test(location.protocol)&&!/localhost|127\.0\.0\.1/.test(location.host))openYouTube(DEFAULT_YT)}
 /* 빈 화면 대신 바로 영상 열기 창(온보딩 중이면 닫을 때) */
-if(!file&&!EMBED&&!$('#onb').classList.contains('open'))openPick();
+/* v56: 처음 쓰는 사람은 열기 창 대신 빈 화면의 사용법 카드를 보게 함, 메모를 남겨 본 사람만 바로 열기 창 */if(!file&&!EMBED&&!$('#onb').classList.contains('open')&&localStorage.getItem('wf:tip:exp'))openPick();
 /* 테마 전환 */
 $('#bAsp').onclick=e=>{setVert(!Y.vert,true);e.currentTarget.blur()};
 $('#bTheme').onclick=()=>{const o=['auto','light','dark'],c=localStorage.getItem('wf:theme')||'auto',n=o[(o.indexOf(c)+1)%3];localStorage.setItem('wf:theme',n);__applyTheme();toast('화면 테마: '+({auto:'자동 (PC 설정 따라감)',light:'밝게',dark:'어둡게'})[n])};
