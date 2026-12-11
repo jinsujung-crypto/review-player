@@ -66,6 +66,7 @@ body.coach #drop,body.coach #empty{visibility:hidden}
 #bMore{font-size:16px;font-weight:700;letter-spacing:1px;line-height:18px}
 #drop .dcard{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #bfdbfe;border-radius:14px;padding:14px 20px 14px 14px;box-shadow:0 6px 20px rgba(37,99,235,.12);cursor:pointer;text-align:left;margin-bottom:14px;transition:transform .15s}
 #drop .dcard:hover{transform:translateY(-2px);border-color:#2563eb}
+#drop .dcard.rs{border:2px solid #2563eb}#drop .dcard.rs .dthumb{background:#16a34a;font-size:20px}
 #drop .dthumb{width:64px;height:40px;border-radius:8px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
 #drop .dcard b{display:block;font-size:15px;color:var(--ink)}#drop .dcard small{color:var(--sub);font-size:12px}
 #dTutV{width:min(560px,86%);display:none;margin-bottom:12px;cursor:default}#dTutV.on{display:block}
@@ -391,6 +392,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <table><tr><th style="width:150px">하고 싶은 것</th><th>방법</th></tr>
 <tr><td>남에게 보내기</td><td>저장한 HTML을 카톡·슬랙에 첨부. 받는 사람은 브라우저로 열면 캡처와 메모가 보임</td></tr>
 <tr><td>이어서 하기</td><td>그 HTML을 화면에 끌어다 놓거나 <b>프로젝트 열기</b> → 영상도 열면 메모가 돌아옴</td></tr>
+<tr><td>켜면 마지막 검수</td><td>같은 PC에서 다시 켜면 마지막으로 보던 영상·메모·위치가 그대로 뜸. 유튜브는 바로, PC 영상은 「마지막 검수 이어서 보기」를 한 번 누르고 파일 접근 허용(「방문할 때마다 허용」을 고르면 다음부터 바로 열림)</td></tr>
 <tr><td>글만 빨리 보내기</td><td>내보내기 → 메모 전체 복사 → 카톡·슬랙에 붙여 넣기</td></tr>
 <tr><td>그 밖에</td><td>내보내기 메뉴에 HTML 사본·노션·PDF·AI용(JSON)</td></tr></table>
 <div class="warn">브라우저 방문 기록·사이트 데이터를 지우면 자동 저장도 지워집니다. 중요한 검수는 꼭 저장해 두세요.</div>
@@ -479,7 +481,7 @@ addEventListener('message',e=>{const f=$('#ytf');if(!f||e.source!==f.contentWind
     if(file&&file.yt&&Y.title){file.name=Y.title;$('#vname').textContent='▶ '+Y.title}
     if(m.dur){Y.dur=m.dur;v.dispatchEvent(new Event('loadedmetadata'))}
     if(Y.wantT){v.currentTime=Y.wantT;Y.wantT=0}
-    applyVol(false);setTimeout(()=>{if(Y.on&&!played&&!$('#onb').classList.contains('open'))ytCmd({c:'play'})},150)}
+    applyVol(false);if(Y.hold){Y.hold=false;setTimeout(()=>{if(Y.on){ytCmd({c:'pause'});Y.paused=true}},800)}else setTimeout(()=>{if(Y.on&&!played&&!$('#onb').classList.contains('open'))ytCmd({c:'play'})},150)}
   else if((m.ev==='t'||m.ev==='state')&&m.ad!==undefined&&!!m.ad!==Y.ad){Y.ad=!!m.ad;stage.classList.toggle('ytad',Y.ad);layout();if(!$('#adtag')){const a=document.createElement('div');a.id='adtag';a.textContent='유튜브 광고 중 — 끝나면 영상이 이어집니다 (오른쪽 아래 건너뛰기 눌러도 됨)';stage.appendChild(a)}if(!Y.ad){Y.lockT=0;try{window.focus();if(document.activeElement&&document.activeElement.id==='ytf')document.activeElement.blur()}catch(x){}}}
   if(Y.ad&&(m.ev==='t'||m.ev==='state')){}
   else if(m.ev==='t'||m.ev==='state'){/* 유튜브 그늘: 로드·버퍼링·재생 시작 때 뜨고, 재생 중 약 4초 뒤 사라짐(멈춤 중엔 유지) — 12/8 실측 */if((m.ev==='state'&&(m.s===3||m.s===-1||m.s===5||m.s===0))||(m.s===1&&Y.lastS!==1)){Y.ctl=true;Y.ctlT=now}if(m.s===1&&Y.ctl&&now-Y.ctlT>4000)Y.ctl=false;Y.lastS=m.s;stage.classList.toggle('ytpz',!!Y.ctl);
@@ -546,6 +548,7 @@ function openVideo(f){played=false;hBusy=false;hWant=null;
   const pending=file&&!swap?[]:notes.slice(),pendDirty=dirty;
   if(file)saveH=null;
   file=f;key=f.yt?'wf:yt:'+f.yt:'wf:'+f.name+':'+f.size;
+  {const rc=$('#dRes');if(rc)rc.remove()}if(!EMBED&&!f.yt)idbSet('wf:lastH',f._h||null);
   if(saveH)idbSet(key,saveH);
   if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);
   err.style.display='none';
@@ -564,6 +567,7 @@ function openVideo(f){played=false;hBusy=false;hWant=null;
   dirty=!!(saved&&saved.notes&&saved.notes.length&&!saved.clean);fileAt='';showSaved();
   render();
   if(notes.length)toast((add.length?'열어 둔 메모 '+add.length+'개 포함, ':'지난 ')+'메모 '+notes.length+'개');
+  lastSave();
 }
 v.addEventListener('loadedmetadata',()=>{dur=v.duration||0;layout();render();fillMissingThumbs();buildStrip()});
 /* ---------- v57 필름스트립: 별도 숨은 영상에서 한 장씩 천천히 떠서 재생을 막지 않음 (유튜브는 캡처 불가라 막대만) ---------- */
@@ -595,7 +599,11 @@ v.addEventListener('error',()=>{
 function openPick(url){const p=$('#pick');p.classList.add('open');$('#pkMsg').textContent='';const i=$('#pkUrl');if(url!==undefined)i.value=url;setTimeout(()=>i.focus(),30)}
 function closePick(){$('#pick').classList.remove('open')}
 function pickGo(){const s=$('#pkUrl').value.trim();if(!s){$('#pkMsg').textContent='유튜브 링크를 붙여 넣어 주세요';return}if(!ytId(s)){$('#pkMsg').textContent='유튜브 링크를 알아볼 수 없습니다 — youtu.be/… 또는 youtube.com/watch?v=… 형식인지 확인해 주세요';return}closePick();$('#pkUrl').value='';openYouTube(s)}
-$('#pkFile').onclick=()=>{closePick();$('#fV').click()};
+$('#pkFile').onclick=()=>pickVideoFile();
+/* v58: 크롬·엣지는 파일 핸들을 받아 두었다가 다음에 켤 때 그 영상을 바로 다시 엶 */
+async function pickVideoFile(){closePick();if(!window.showOpenFilePicker){$('#fV').click();return}
+  try{const [h]=await showOpenFilePicker({id:'wfvid',types:[{description:'영상 파일',accept:{'video/*':['.mp4','.mov','.m4v','.webm','.mkv']}}]});const f=await h.getFile();f._h=h;openVideo(f)}
+  catch(x){if(!x||x.name!=='AbortError')$('#fV').click()}}
 $('#pkGo').onclick=pickGo;
 $('#pkUrl').addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();pickGo()}else if(e.key==='Escape'){e.preventDefault();closePick()}});
 $('#pkProj').onclick=()=>{closePick();$('#bOpenP').click()};
@@ -617,7 +625,7 @@ addEventListener('drop',e=>{
   const fs=[...e.dataTransfer.files];
   const vf=fs.find(f=>f.type.startsWith('video/')||/\.(mov|mp4|m4v|webm|mkv)$/i.test(f.name));
   const jf=fs.find(f=>/\.(json|html?)$/i.test(f.name));
-  if(vf)openVideo(vf);
+  if(vf){if(hp.length)Promise.all(hp).then(hs=>{vf._h=hs.find(h=>h&&h.kind==='file'&&h.name===vf.name)||null;openVideo(vf)});else openVideo(vf)}
   if(jf){if(/\.html?$/i.test(jf.name)&&hp.length){Promise.all(hp).then(hs=>{pendH=hs.find(h=>h&&h.kind==='file'&&h.name===jf.name)||null;openProject(jf)})}else openProject(jf)}
   const imf=fs.filter(f=>f.type.startsWith('image/'));
   if(!vf&&!jf&&imf.length){addRefs(imf);return}
@@ -656,7 +664,7 @@ function persist(keepClean){
   const data={notes,at:s,clean:!dirty,asp:1};
   try{localStorage.setItem(key,JSON.stringify(data))}
   catch(e){try{localStorage.setItem(key,JSON.stringify({notes:notes.map(n=>({...n,thumb:null})),at:s}));toast('저장 공간이 부족해 썸네일은 빼고 저장했습니다')}catch(e2){toast('자동 저장 실패 — 프로젝트 저장(.json)을 눌러 주세요')}}
-  showSaved();
+  showSaved();lastSave();
 }
 function sortNotes(){notes.sort((a,b)=>(b.whole?1:0)-(a.whole?1:0)||a.t-b.t)}
 /* v57: 메모 시간 표시 — 영상 전체 / 구간(시작~끝) / 지점 */
@@ -1136,7 +1144,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v57';$('#appVer').textContent=APP_VER;
+const APP_VER='v58';$('#appVer').textContent=APP_VER;
 /* 최신 버전 확인: 온라인판은 옛 캐시면 바로 새로고침, 내려받은 html(키키 설치본 등)은 「최신 버전으로 열기」 띠 */
 (function(){const ON='https://jinsujung-crypto.github.io/review-player/';
   fetch(ON+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const n=parseInt(String(j.ver).replace(/\D/g,'')),me=parseInt(APP_VER.replace(/\D/g,''));if(!(n>me))return;
@@ -1232,12 +1240,34 @@ function closeKmap(){arm=null;$('#kmap').classList.remove('open');if(!kmTop)open
 function kmapKey(e){e.preventDefault();if(e.code==='Escape'){if(arm){arm=null;drawKmap()}else closeKmap();return}if(arm&&!e.metaKey&&!e.ctrlKey&&!e.altKey)assign(e.code)}
 $('#kDone').onclick=closeKmap;$('#kReset').onclick=()=>{ACTS.forEach(a=>keys[a[0]]=a[3]);arm=null;saveKeys();drawKmap();toast('기본값으로 되돌렸습니다')};
 $('#bKeys').onclick=openKmap;
+/* ---------- v58 이어서 보기 ---------- */
+function lastGet(){try{return JSON.parse(localStorage.getItem('wf:last')||'null')}catch(x){return null}}
+function lastSave(){if(!file||EMBED||!key)return;try{let pos=+v.currentTime||0;const o=lastGet();if(pos<0.5&&!played&&o&&o.key===key)pos=o.pos||0;
+  localStorage.setItem('wf:last',JSON.stringify({key,name:file.name,size:file.size||0,yt:file.yt||null,pos:+pos.toFixed(2),dur:+(dur||(o&&o.key===key&&o.dur)||0).toFixed(2),n:notes.length,ts:Date.now()}))}catch(x){}}
+setInterval(()=>{if(file&&!v.paused)lastSave()},3000);
+['pause','seeked'].forEach(t=>v.addEventListener(t,lastSave));
+addEventListener('pagehide',lastSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)lastSave()});
+async function openFromHandle(h,L,ask){try{let p=await h.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'read'});if(p!=='granted')return false;
+  const f=await h.getFile();if(L.size&&f.size!==L.size)return false;f._h=h;expected={name:L.name,size:L.size,dur:L.dur||0,pos:L.pos||0};openVideo(f);return true}catch(x){return false}}
+async function resumeLast(){const L=lastGet();if(!L||!L.key)return false;
+  if(L.yt){Y.hold=true;const ok=openYouTube(L.yt,L.pos||0);if(!ok)Y.hold=false;else setTimeout(()=>toast('마지막 검수 이어서 — '+(L.pos>1?tcShort(L.pos)+'부터':'처음부터')),1200);return ok}
+  const h=window.showOpenFilePicker?await idbGet('wf:lastH'):null,hh=h&&h.name===L.name?h:null;
+  if(hh&&await openFromHandle(hh,L,false))return true;
+  showResume(L,hh);return true}
+function showResume(L,h){if(file||$('#dRes'))return;const d=document.createElement('div');d.className='dcard rs';d.id='dRes';
+  d.innerHTML='<div class="dthumb">↻</div><div><b>마지막 검수 이어서 보기</b><small>'+esc(L.name)+' · 메모 '+(L.n||0)+'개'+(L.pos>1?' · '+tcShort(L.pos)+'부터':'')+(h?'':' — 같은 영상 파일을 골라 주세요')+'</small></div>';
+  drop.insertBefore(d,drop.firstChild);
+  d.addEventListener('click',async e=>{e.stopPropagation();if(h&&await openFromHandle(h,L,true))return;
+    expected={name:L.name,size:L.size,dur:L.dur||0,pos:L.pos||0};pickVideoFile()})}
 fillKbd();layout();render();showWho();showSaved();if(EMBED)loadEmbedded();else{localStorage.setItem('wf:coach','1');}if(IS_MAC)document.querySelectorAll('[data-m]').forEach(e=>e.textContent=e.dataset.m);
 /* 온라인 주소(github.io)로 그냥 열면 띄울 기본 유튜브 영상(비우면 빈 화면). */
 const DEFAULT_YT='';
 {const q=new URLSearchParams(location.search).get('yt');if(EMBED){}else if(q)openYouTube(q);else if(DEFAULT_YT&&/^https?:$/.test(location.protocol)&&!/localhost|127\.0\.0\.1/.test(location.host))openYouTube(DEFAULT_YT)}
 /* 빈 화면 대신 바로 영상 열기 창(온보딩 중이면 닫을 때) */
-/* v56: 처음 쓰는 사람은 열기 창 대신 빈 화면의 사용법 카드를 보게 함, 메모를 남겨 본 사람만 바로 열기 창 */if(!file&&!EMBED&&!$('#onb').classList.contains('open')&&localStorage.getItem('wf:tip:exp'))openPick();
+/* v56: 처음 쓰는 사람은 열기 창 대신 빈 화면의 사용법 카드를 보게 함, 메모를 남겨 본 사람만 바로 열기 창 */
+/* v58: 켜면 마지막 검수를 그대로 — 유튜브는 바로, PC 영상은 크롬이 접근을 기억하면 바로·아니면 「이어서」 카드 한 번 */
+const pickIfVet=()=>{if(!file&&!EMBED&&!$('#onb').classList.contains('open')&&localStorage.getItem('wf:tip:exp'))openPick()};
+if(!file&&!EMBED)resumeLast().then(ok=>{if(!ok)pickIfVet()});else pickIfVet();
 /* 테마 전환 */
 $('#bAsp').onclick=e=>{setVert(!Y.vert,true);e.currentTarget.blur()};
 $('#bTheme').onclick=()=>{const o=['auto','light','dark'],c=localStorage.getItem('wf:theme')||'auto',n=o[(o.indexOf(c)+1)%3];localStorage.setItem('wf:theme',n);__applyTheme();toast('화면 테마: '+({auto:'자동 (PC 설정 따라감)',light:'밝게',dark:'어둡게'})[n])};
