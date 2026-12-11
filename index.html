@@ -125,27 +125,22 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;displa
 [data-theme=dark] .bub .jog button,[data-theme=dark] .bub .jog .dial{background-color:#2c313c;color:#e5e7eb}
 [data-theme=dark] .bub .jog .dial{background-image:repeating-linear-gradient(90deg,#8a93a8 0 2px,transparent 2px 30px),repeating-linear-gradient(90deg,#596173 0 1px,transparent 1px 6px)}
 [data-theme=dark] .bub .jog .dial::before{background:linear-gradient(90deg,#2c313c 0,rgba(44,49,60,0) 24%,rgba(44,49,60,0) 76%,#2c313c 100%)}
-#tl{position:relative;height:22px;margin-top:10px;cursor:pointer}
-#track{position:absolute;left:0;right:0;top:9px;height:4px;background:#e5e7eb;border-radius:2px}
-#fill{position:absolute;left:0;top:9px;height:4px;background:#111;border-radius:2px;width:0}
-#knob{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#111;left:0}
-#tlprev{position:absolute;bottom:24px;transform:translateX(-50%);display:none;pointer-events:none;z-index:20;text-align:center}
+#tl{position:relative;height:28px;margin-top:10px;cursor:pointer}
+#track{position:absolute;left:0;right:0;top:11px;height:6px;background:#e5e7eb;border-radius:3px}
+#fill{position:absolute;left:0;top:11px;height:6px;background:#2563eb;border-radius:3px;width:0}
+#knob{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#2563eb;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.35);left:0;z-index:6;cursor:grab}
+#tlprev{position:absolute;bottom:32px;transform:translateX(-50%);display:none;pointer-events:none;z-index:20;text-align:center}
 #tlprev canvas{display:block;width:160px;border:2px solid #fff;border-radius:6px;background:#000;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #tlprev .pt{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:4px;background:rgba(17,17,17,.85);color:#fff;font:12px ui-monospace,monospace}
 #tlprev .pn{max-width:220px;margin:3px auto 0;padding:2px 7px;border-radius:4px;background:var(--red);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tick{position:absolute;top:3px;width:2px;height:16px;margin-left:-1px;background:var(--red);border-radius:1px}
+.tick{position:absolute;top:4px;width:3px;height:20px;margin-left:-1px;background:var(--red);border-radius:1px}
 /* v57 필름스트립·구간 */
 #strip{position:absolute;left:0;right:0;top:8px;height:60px;width:100%;border-radius:12px;display:none;background:#e5e7eb}
 /* v57: FrameJam식 한 줄 — 썸네일 줄 자체가 타임라인, 연두 세로선+꼭대기 동그라미가 재생 위치 */
-#tl.fs{height:68px;margin-top:12px}#tl.fs #strip{display:block}#tl.fs #track,#tl.fs #fill{display:none}
-#tl.fs #knob{top:0;width:16px;height:16px;margin-left:-8px;background:#c6f432;box-shadow:0 0 0 2px rgba(0,0,0,.35);z-index:6;cursor:grab}
-#tl.fs #knob::after{content:'';position:absolute;left:7px;top:14px;width:2px;height:54px;background:#c6f432;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-#tl.fs .tick{top:8px;width:4px;height:16px;margin-left:-2px;border-radius:0 0 3px 3px;box-shadow:0 0 0 1px rgba(255,255,255,.8);z-index:4}
-#tl.fs #tlprev{bottom:76px}
 #tllab{display:none;justify-content:space-between;align-items:center;margin-top:6px;font:12px ui-monospace,monospace;color:var(--sub)}
-#tl.fs+#tllab{display:flex}#tllab .h{font-family:inherit;opacity:.8}
-.rng,#tlsel{position:absolute;top:3px;height:16px;background:rgba(250,204,21,.45);border-left:2px solid #eab308;border-right:2px solid #eab308;box-sizing:border-box;pointer-events:none;border-radius:2px}
-#tl.fs .rng,#tl.fs #tlsel{top:8px;height:60px;border-radius:3px}#tlsel{display:none;background:rgba(250,204,21,.55)}
+#tllab.on{display:flex}#tllab .h{font-family:inherit;opacity:.8}
+.rng,#tlsel{position:absolute;top:4px;height:20px;background:rgba(250,204,21,.45);border-left:2px solid #eab308;border-right:2px solid #eab308;box-sizing:border-box;pointer-events:none;border-radius:2px}
+#tlsel{display:none;background:rgba(250,204,21,.55)}
 .grp{padding:6px 14px;font-size:11px;font-weight:700;color:var(--sub);background:#f9fafb;border-bottom:1px solid #f3f4f6}
 .num.wh{background:#4f46e5}.num.rg{background:#eab308}
 .item .t.wh{text-decoration:none;color:#4f46e5}
@@ -246,7 +241,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 [data-theme=dark] .bub{background:#1f232c;color:#e5e7eb;box-shadow:0 6px 20px rgba(0,0,0,.6)}
 [data-theme=dark] .bub textarea{background:transparent;color:inherit}
 [data-theme=dark] #track{background:#3a404d}
-[data-theme=dark] #fill,[data-theme=dark] #knob{background:#e5e7eb}
+[data-theme=dark] #fill,[data-theme=dark] #knob{background:#3b82f6}[data-theme=dark] #knob{box-shadow:0 0 0 2px #111827,0 1px 4px rgba(0,0,0,.5)}
 [data-theme=dark] .item{border-bottom-color:#1f232c}
 [data-theme=dark] .item:hover{background:#171a21}
 [data-theme=dark] .item.cur{background:#3a1619}
@@ -318,7 +313,7 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <div id="err"></div>
     </div>
     <div id="tl"><canvas id="strip"></canvas><div id="track"></div><div id="ticks"></div><div id="fill"></div><div id="knob"></div><div id="tlsel"></div><div id="tlprev"><canvas width="320" height="180"></canvas><div class="pt"></div><div class="pn"></div></div></div>
-    <div id="tllab"><span id="tlA">00:00</span><span class="h">끌어서 구간 메모 · 연두 동그라미를 잡고 이동</span><span id="tlB">0:00</span></div>
+    <div id="tllab"><span id="tlA">00:00</span><span class="h">끌어서 구간 메모 · 파란 동그라미를 잡고 이동</span><span id="tlB">0:00</span></div>
     <div id="bar">
       <span id="time">00:00.00 / 00:00</span>
       <span id="rate">▮▮ 1×</span>
@@ -554,7 +549,7 @@ function openVideo(f){played=false;hBusy=false;hWant=null;
   if(saveH)idbSet(key,saveH);
   if(url&&url.startsWith('blob:'))URL.revokeObjectURL(url);
   err.style.display='none';
-  strip.gen++;strip.n=0;strip.tiles=[];tl.classList.remove('fs');
+  strip.gen++;strip.n=0;strip.tiles=[];tl.classList.remove('fs');$('#tllab').classList.remove('on');
   if(f.yt){url=null;ytLoad(f.yt,f.t0,f.vert)}
   else{ytOff();url=f.src||URL.createObjectURL(f);v.src=url;tv.src=url;hv.src=url}
   v.playbackRate=1;
@@ -582,10 +577,9 @@ function drawStrip(){if(!tl.classList.contains('fs'))return;const W=Math.max(1,t
     if(tc){const s=Math.max(w/tc.width,H/tc.height),sw=w/s,sh=H/s;g.drawImage(tc,(tc.width-sw)/2,(tc.height-sh)/2,sw,sh,x0,0,w,H)}
     else{g.fillStyle=document.documentElement.dataset.theme==='dark'?'#1f232c':'#e5e7eb';g.fillRect(x0,0,w,H)}
     g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x1-1,0,1,H)}}
-function buildStrip(){const my=++strip.gen;strip.tiles=[];strip.n=0;
-  if(!file||!dur){tl.classList.remove('fs');return}
-  tl.classList.add('fs');$('#tlB').textContent=tcShort(dur);if(Y.on||file.yt||!url){drawStrip();return}/* 유튜브: 같은 모양 빈 줄 + 세로선만 */
-  strip.n=stripCount(dur);tl.classList.add('fs');layout();drawStrip();
+function buildStrip(){++strip.gen;strip.tiles=[];strip.n=0;tl.classList.remove('fs');/* v57: 유튜브와 같은 얇은 막대로 통일, 썸네일 줄 안 씀 */
+  const lab=$('#tllab');if(!file||!dur){lab.classList.remove('on');layout();return}
+  $('#tlB').textContent=tcShort(dur);lab.classList.add('on');layout();return;
   const N=strip.n;let i=0;
   const next=()=>{if(my!==strip.gen)return;if(i>=N){sv.removeAttribute('src');sv.load();return}
     const tg=Math.min(dur-0.05,(i+0.5)*dur/N);let to=0;
@@ -645,7 +639,7 @@ function ytFit(b){const c=$('#ytclip'),f=$('#ytf');if(!c||!f)return;
   if(Y.ad){Object.assign(c.style,{left:'0px',top:'0px',width:'100%',height:'100%'});Object.assign(f.style,{top:'0px',height:'100%'});return}
   const m=ytPad(b.h);Object.assign(c.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});Object.assign(f.style,{top:-m+'px',height:(b.h+2*m)+'px'});const d=$('#ytdodge');if(d)Object.assign(d.style,{top:-m+'px',height:(b.h+2*m)+'px'})}
 function layout(){const b=contentBox();Object.assign(ov.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});ytFit(b);drawOverlay()}
-addEventListener('resize',layout);
+addEventListener('resize',layout);if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe(stage);
 addEventListener('beforeunload',e=>{if(editing)closeEdit(false);if(dirty&&notes.length){e.preventDefault();e.returnValue=''}});
 $('#saved').addEventListener('click',()=>{if(dirty)saveHtml(false)});
 
@@ -916,7 +910,7 @@ function tick(){
   const ct=v.currentTime||0;
   $('#time').textContent=tcCs(ct)+' / '+tcShort(dur);
   const p=dur?ct/dur*100:0;$('#fill').style.width=p+'%';$('#knob').style.left=p+'%';
-  if(file&&dur&&!tl.classList.contains('fs'))buildStrip();
+  if(file&&dur&&!$('#tllab').classList.contains('on'))buildStrip();
   $('#rate').textContent=(v.paused?'▮▮ ':'▶ ')+(+v.playbackRate.toFixed(2))+'×';
   if(!editing&&!v.paused)drawOverlay();
   requestAnimationFrame(tick);
