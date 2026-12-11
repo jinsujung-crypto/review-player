@@ -314,12 +314,12 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
       <div id="err"></div>
     </div>
     <div id="tl"><canvas id="strip"></canvas><div id="track"></div><div id="ticks"></div><div id="fill"></div><div id="knob"></div><div id="tlsel"></div><div id="tlprev"><canvas width="320" height="180"></canvas><div class="pt"></div><div class="pn"></div></div></div>
-    <div id="tllab"><span id="tlA">00:00</span><span class="h">끌어서 구간 메모 · 파란 동그라미를 잡고 이동</span><span id="tlB">0:00</span></div>
+    <div id="tllab"><span id="tlA">00:00</span><span class="h">클릭·끌기로 이동 · 끝까지 지시는 메모 글에 ~1:23</span><span id="tlB">0:00</span></div>
     <div id="bar">
       <span id="time">00:00.00 / 00:00</span>
       <span id="rate">▮▮ 1×</span>
       <span id="vol"><button id="vbtn" aria-label="음소거"></button><input type="range" id="vsl" min="0" max="100" step="1" aria-label="음량"><span id="vpct"></span></span>
-      <span id="keys">화면 클릭/끌기 또는 <kbd data-k="note"></kbd> 메모 | 타임라인 끌기 = 구간 | <kbd data-k="whole"></kbd> 영상 전체 | <kbd data-k="play"></kbd> 재생/멈추고 메모 | <kbd data-k="faster"></kbd> 빠르게 <kbd data-k="slower"></kbd> 느리게 <kbd data-k="rate1"></kbd> 1× | <kbd data-k="r1"></kbd>–<kbd data-k="r4"></kbd> 배속 | <kbd data-k="fprev"></kbd><kbd data-k="fnext"></kbd> 1프레임 | <kbd data-k="volup"></kbd><kbd data-k="voldn"></kbd> 음량 | <kbd>?</kbd> 전체 단축키</span>
+      <span id="keys">화면 클릭/끌기 또는 <kbd data-k="note"></kbd> 메모 | 끝 지정은 글에 ~1:23 | <kbd data-k="whole"></kbd> 영상 전체 | <kbd data-k="play"></kbd> 재생/멈추고 메모 | <kbd data-k="faster"></kbd> 빠르게 <kbd data-k="slower"></kbd> 느리게 <kbd data-k="rate1"></kbd> 1× | <kbd data-k="r1"></kbd>–<kbd data-k="r4"></kbd> 배속 | <kbd data-k="fprev"></kbd><kbd data-k="fnext"></kbd> 1프레임 | <kbd data-k="volup"></kbd><kbd data-k="voldn"></kbd> 음량 | <kbd>?</kbd> 전체 단축키</span>
     </div>
   </section>
   <aside id="right">
@@ -353,7 +353,8 @@ kbd{display:inline-block;border:1px solid #d1d5db;border-bottom-width:2px;border
 <table><tr><th style="width:110px">방법</th><th>언제</th></tr>
 <tr><td><b>클릭</b></td><td>한 점을 가리킬 때(자막 한 글자, 작은 아이콘). 빨간 점 표시</td></tr>
 <tr><td><b>끌기</b></td><td>영역을 가리킬 때. 빨간 박스 표시</td></tr>
-<tr><td><kbd data-k="note"></kbd></td><td>화면 위치 없이 글만(소리·흐름·전체 의견)</td></tr></table>
+<tr><td><kbd data-k="note"></kbd></td><td>화면 위치 없이 글만(소리·흐름·전체 의견)</td></tr>
+<tr><td><b>~끝 시간</b></td><td>여기서부터 어디까지 지시할 때 메모 글에 <b>~1:23</b>처럼 끝 시간을 씀(예: 「BGM 줄여 ~1:23」). 자동으로 시작~끝 구간 메모가 됨</td></tr></table>
 <p>클릭하면 영상이 멈추고 말풍선이 뜹니다. <kbd>Enter</kbd> 저장 후 다시 재생 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 줄바꿈 · <kbd>Esc</kbd> 취소.</p>
 <div class="tip"><b>처음 한 번은 클릭 = 재생입니다.</b> 영상을 열고 아직 재생 전이면 화면 클릭은 재생만 합니다(썸네일의 재생 버튼을 눌러도 메모가 생기지 않게). 재생이 시작된 뒤부터 클릭하면 메모가 남습니다.</div>
 <div class="tip"><b>늦게 눌러도 괜찮습니다.</b> 보고 손이 가기까지의 시간만큼 앞으로 당겨 찍습니다(1배속 0.35초, 2배속 0.8초, 4배속 1.15초). 멈춘 상태에서 클릭하면 그 프레임 그대로 찍힙니다. 값은 <kbd>?</kbd> 설정에서 바꿀 수 있습니다.</div>
@@ -727,10 +728,15 @@ function closeEdit(save){
   editing=null;resetCompose();
   if(!save&&!e.isNew){e.n.t=e.origT;if(e.origT2!=null)e.n.t2=e.origT2;else delete e.n.t2;if(e.origWhole)e.n.whole=true;else delete e.n.whole}
   if(save&&e.n.whole){if(!e.origWhole&&!e.isNew)e.wasT=e.n.t;e.n.t=0;e.n.x=e.n.y=null;e.n.box=null;delete e.n.t2;e.n.thumb=null}
+  /* v59: 구간은 끌기 대신 글에 「~1:23」·「~1:02:03」처럼 끝 시간 → t2 */
+  if(save&&!e.n.whole){const m=text.match(/[~〜～]\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,2}))?/);
+    if(m){const t2=(+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(m[4]?+('0.'+m[4]):0);
+      if(t2>e.n.t+0.2&&(!dur||t2<=dur+1))e.n.t2=+Math.min(dur||t2,t2).toFixed(3);else toast('끝 시간이 시작보다 앞이거나 영상 길이를 넘어 구간 없이 저장했습니다')}
+    else if(/[~〜～]\s*\d/.test(e.n.text||''))delete e.n.t2}
   const refCh=JSON.stringify(e.refs)!==JSON.stringify(e.n.refs||[]);
   if(save&&(text||e.isNew||refCh)){
     e.n.text=text;e.n.refs=e.refs.length?e.refs:null;
-    if(e.isNew){notes.push(e.n);setTimeout(()=>tipOnce('exp','다 봤으면 '+(IS_MAC?'⌘E':'Ctrl+E')+'로 전달용 파일 만들기 — 이것만 보내면 끝','#bExp'),600);if(notes.length>=2)setTimeout(()=>tipOnce('rng','타임라인을 좌우로 끌면 구간 메모, W 키는 영상 전체 메모','#tl'),10500)}
+    if(e.isNew){notes.push(e.n);setTimeout(()=>tipOnce('exp','다 봤으면 '+(IS_MAC?'⌘E':'Ctrl+E')+'로 전달용 파일 만들기 — 이것만 보내면 끝','#bExp'),600);if(notes.length>=2)setTimeout(()=>tipOnce('rng2','끝까지 지시할 땐 메모 글에 「~1:23」처럼 끝 시간을 쓰면 구간이 됩니다 · W 키는 영상 전체 메모','#tl'),10500)}
     sortNotes();persist();makeThumb(e.n);curId=e.n.id;
   }else if(save&&!text&&!e.isNew){/* 빈칸으로 저장하면 그대로 둠 */}
   render();
@@ -929,21 +935,10 @@ v.addEventListener('pause',()=>{if(!editing)drawOverlay()});
 const tl=$('#tl');let seeking=false;
 if(window.ResizeObserver)new ResizeObserver(()=>drawStrip()).observe(tl);
 function seekAt(e){if(!dur)return;const r=tl.getBoundingClientRect();v.currentTime=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*dur}
-/* v57: 손잡이(●) 근처를 끌면 지금처럼 이동, 그 밖을 좌우로 끌면 구간 메모 */
-let rg=null;const tlsel=$('#tlsel');
-function tAt(e){const r=tl.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*dur}
-tl.addEventListener('mousedown',e=>{if(e.button!==0)return;if(editing)closeEdit(false);if(!dur){seeking=true;return}
-  const r=tl.getBoundingClientRect(),kx=r.left+(v.currentTime/dur)*r.width;
-  if(Math.abs(e.clientX-kx)<=10){seeking=true;seekAt(e);return}
-  e.preventDefault();rg={x0:e.clientX,t0:tAt(e),wasPlaying:!v.paused,on:false};seeking=true;seekAt(e)});
-addEventListener('mousemove',e=>{if(!seeking)return;
-  if(rg){if(!rg.on&&Math.abs(e.clientX-rg.x0)>6){rg.on=true;v.pause();tlsel.style.display='block'}
-    if(rg.on){const t1=tAt(e),a=Math.min(rg.t0,t1),b=Math.max(rg.t0,t1);tlsel.style.left=a/dur*100+'%';tlsel.style.width=(b-a)/dur*100+'%';v.currentTime=t1;return}}
-  seekAt(e)});
-addEventListener('mouseup',e=>{const g=rg;rg=null;seeking=false;if(!g||!g.on)return;tlsel.style.display='none';
-  const t1=tAt(e),a=Math.min(g.t0,t1),b=Math.max(g.t0,t1);
-  if(b-a<0.3){toast('구간이 너무 짧습니다 — 조금 더 길게 끌어 주세요');return}
-  v.currentTime=a;startNote({t0:a,t2:+b.toFixed(3),wasPlaying:false})});
+/* v59: 타임라인은 클릭·끌기 모두 이동만(구간 메모 끌기 폐지) */
+tl.addEventListener('mousedown',e=>{if(e.button!==0)return;if(editing)closeEdit(false);seeking=true;if(dur){e.preventDefault();seekAt(e)}});
+addEventListener('mousemove',e=>{if(seeking)seekAt(e)});
+addEventListener('mouseup',()=>{seeking=false});
 /* 타임라인 미리보기 썸네일 */
 const tp=$('#tlprev'),tpc=tp.querySelector('canvas'),tpg=tpc.getContext('2d');let hWant=null,hBusy=false;
 function hvDraw(){const vw=hv.videoWidth,vh=hv.videoHeight;if(!vw)return;const H=Math.round(320*vh/vw);if(tpc.height!==H)tpc.height=H;tpg.drawImage(hv,0,0,320,H)}
@@ -1144,7 +1139,7 @@ function openHelp(){$('#sRt').innerHTML=RT_SPEEDS.map(k=>`${k}× <input type="nu
 function closeHelp(){document.querySelectorAll('#sRt .rt').forEach(i=>{set.rt[i.dataset.k]=Math.max(0,+i.value||0)});set.react=set.rt[1];set.reactOn=$('#sReactOn').checked;set.fps=Math.max(1,Math.round(+$('#sFps').value||30));set.resume=$('#sResume').checked;localStorage.setItem('wf:set',JSON.stringify(set));if(($('#sName').value||'').trim()!==(set.name||''))setName($('#sName').value);$('#help').classList.remove('open')}
 $('#bHelp').onclick=openHelp;
 /* 버전 표시 + 의견 보내기(구글 폼, 버전·환경 자동 채움) */
-const APP_VER='v58';$('#appVer').textContent=APP_VER;
+const APP_VER='v59';$('#appVer').textContent=APP_VER;
 /* 최신 버전 확인: 온라인판은 옛 캐시면 바로 새로고침, 내려받은 html(키키 설치본 등)은 「최신 버전으로 열기」 띠 */
 (function(){const ON='https://jinsujung-crypto.github.io/review-player/';
   fetch(ON+'version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const n=parseInt(String(j.ver).replace(/\D/g,'')),me=parseInt(APP_VER.replace(/\D/g,''));if(!(n>me))return;
